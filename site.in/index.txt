@@ -1,0 +1,48 @@
+<h1>Grok Linux</h1>
+
+<p>
+Grok Linux examines a running Linux host and describes the intent behind its
+installed packages and applications. The goal is not to clone the exact package
+list: it is to understand the abilities the host provides, so a new installation
+on the same or a different distribution can offer an equivalent set of
+abilities.
+</p>
+
+<p>
+The current host is treated as an inexact match. Some installed components are
+unneeded, some capabilities are missing, and some alternatives fit the intent
+better.
+</p>
+
+<h2>Status</h2>
+
+<ul>
+  <li>Initial host inventory and intent analysis complete (verified 2026-12-23).</li>
+  <li>Five documents describe the host, deduced intent, component fit, a distribution-portable rebuild map, and adjacent intents.</li>
+  <li>Next: owner review of the intent model, target distribution choice, backup/encryption, and cleanup.</li>
+</ul>
+
+<h2>Documents</h2>
+
+<ul>
+  <li><a href="documents-01-host-configuration-inventory.html">Host configuration inventory</a></li>
+  <li><a href="documents-02-deducing-intent.html">Deducing intent</a></li>
+  <li><a href="documents-03-component-fit-inventory.html">Component fit inventory</a></li>
+  <li><a href="documents-04-rebuild-capability-map.html">Rebuild capability map</a></li>
+  <li><a href="documents-05-adjacent-intents-and-additions.html">Adjacent intents and additions</a></li>
+</ul>
+
+<h2>Live state</h2>
+
+<p>
+See the <a href="dashboard.html">dashboard</a> for a sanitized snapshot of the
+examined host and repository state.
+</p>
+
+<h2>Privacy</h2>
+
+<p>
+Published pages contain no credentials, keys, usernames, home paths, private
+network addresses, or MAC addresses. Raw host observations stay outside the
+repository; the documents summarize sanitized facts.
+</p>

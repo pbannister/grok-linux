@@ -1,0 +1,23 @@
+# README for documents
+
+Documents this project writes for human readers live here.
+
+The inherited documents that explain the shared rules arrive with the pinned
+bundle in `common.in/documents/`, which is not version-controlled.
+Their index is `common.in/documents/README.md`; run `make rules` or `make test`
+once on a fresh checkout to unpack it.
+
+The LLM does not read these files as instructions.
+
+## Index
+
+These filenames are canonical.
+Do not rename or duplicate one without an explicit task.
+
+- `01-host-configuration-inventory.md` — what was installed and configured on the examined host (verified 2026-12-23).
+- `02-deducing-intent.md` — the intent model inferred from the installed set, with confidence and non-intents.
+- `03-component-fit-inventory.md` — how well installed components serve the intents, cleanup candidates, and alternatives.
+- `04-rebuild-capability-map.md` — a distribution-portable capability map and rebuild acceptance checklist.
+- `05-adjacent-intents-and-additions.md` — useful additions and adjacent intents the present setup nearly serves.
+
+When you add a document, add it here.

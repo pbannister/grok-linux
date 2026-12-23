@@ -1,0 +1,67 @@
+# Grok Linux
+
+Grok Linux examines a running Linux host and describes the intent behind its installed packages and applications.
+The goal is not to clone the exact package list: it is to understand the abilities the host provides, so a new installation on the same or a different distribution can offer an equivalent set of abilities.
+
+The current host is treated as an inexact match.
+Some installed components are unneeded, some capabilities are missing, and some alternatives fit the intent better.
+
+## Status
+
+Initial inventory and intent analysis complete (verified 2026-12-23).
+The project has five documents:
+
+- [`documents/01-host-configuration-inventory.md`](documents/01-host-configuration-inventory.md) — observed hardware, OS, packages, services, and application inventory.
+- [`documents/02-deducing-intent.md`](documents/02-deducing-intent.md) — inferred intents, confidence, and what the host is not.
+- [`documents/03-component-fit-inventory.md`](documents/03-component-fit-inventory.md) — how well components meet intent, cleanup candidates, and alternatives.
+- [`documents/04-rebuild-capability-map.md`](documents/04-rebuild-capability-map.md) — a distribution-portable capability map and acceptance checklist.
+- [`documents/05-adjacent-intents-and-additions.md`](documents/05-adjacent-intents-and-additions.md) — useful additions and adjacent intents.
+
+## Project Structure
+
+This repository follows the `00-project-skeleton` pattern for collaborative development with a Large Language Model (LLM).
+
+A coding agent begins at `AGENTS.md`, the tool-neutral entry point.
+Shared rules are imported from a versioned bundle into `common.in/` (not version-controlled) per `rules.lock`, keeping `prompts/` strictly for project-specific rules, features, tasks, episodes, and glossary terms.
+
+The mandatory load order is in `common.in/prompts/02-workflow.md` section 1:
+
+- `common.in/prompts/01-contract.md` defines the interaction, authority, and safety rules.
+- `common.in/prompts/02-workflow.md` defines the execution sequence for every task.
+- `common.in/prompts/03-conventions.md` defines formatting and repository conventions.
+
+Human contributors should begin with:
+
+- `common.in/prompts/README.md` (run `make rules` or `make test` first on a fresh checkout)
+- `common.in/documents/README.md` (the inherited documents; `documents/README.md` indexes this project's own)
+
+Project-specific features are defined in `prompts/features/` and tasks in `prompts/tasks/`.
+
+## Top-Level Map
+
+The directories and their purposes are listed in `common.in/prompts/01-contract.md` section 7; this map names the root files and points that need explaining.
+
+- `README.md` is the project overview.
+- `AGENTS.md` is the coding-agent entry point; it points at `common.in/prompts/` and `prompts/` and defines no rule.
+- `rules.lock` pins the versioned shared-rules bundle unpacked into `common.in/` by `scripts/rules-import.sh`.
+- `documents/` holds this project's own documents; `common.in/documents/` holds the inherited documents.
+- `prompts/` holds project-specific rules, features, tasks, episodes, and glossary terms.
+- `records/` holds outcome, incident, and handoff records.
+- `TODO.md` tracks pending and completed project tasks.
+- `Makefile` drives bundle import (`make rules`), the site (`make site`), state capture (`make state`), the tests (`make test`), and cleanup (`make clean`).
+- `site.in/` and `site.out/` hold static-site input and generated output.
+- `scripts/`, `tests/`, `dataflow.in/`, and `dataflow.out/` hold scripts, validation, input data, and generated data products.
+
+## Privacy Boundary
+
+The host inventory is published with the project pages, so the repository must not contain credentials, keys, usernames, home-directory paths, private network addresses, or MAC addresses.
+Raw host observations stay outside the repository; documents summarize sanitized facts.
+`make check` runs `scripts/leak-gate.sh` over `site.out/`.
+
+## Project Settings
+
+- Automatic task commits: enabled (see `common.in/prompts/02-workflow.md` §7.1).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

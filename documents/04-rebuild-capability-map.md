@@ -1,0 +1,122 @@
+# Rebuild Capability Map
+
+This document turns the intent model into a distribution-portable build recipe.
+It describes abilities rather than package names, names representative equivalents, and lists checks that show the new host can do the same work.
+
+## Design Rules for the Rebuild
+
+- Treat the current host as an inexact match: carry forward abilities, not every package.
+- Make the default installation clean: no old kernels, duplicate CUPS, stale snap revisions, or abandoned container images.
+- Choose one primary packaging model per layer:
+    - system: distro package manager (apt, dnf, pacman, or Nix);
+    - desktop apps: distro packages first, Flatpak/AppImage for version gaps;
+    - language tools: `uv` for Python, `mise`/`fnm`/`volta` for Node, native toolchains per language;
+    - containers/VMs: one OCI runtime plus Incus or libvirt/KVM, not all four by default.
+- Encrypt the root disk and enable snapshots or backups; the current host has neither.
+- Keep a documented recovery path: live USB, LUKS recovery key, bootable snapshot or backup, and tested restore.
+- Separate "active" from "archive": models, game libraries, and old experiments can live on a secondary volume or archived directory instead of the base system.
+
+## Layer 0 — Firmware, Boot, Disk, and Recovery
+
+| Capability | Ubuntu 26.04 / Debian | Fedora | Arch | NixOS |
+|---|---|---|---|---|
+| UEFI boot | GRUB or systemd-boot | GRUB or systemd-boot | GRUB or systemd-boot | systemd-boot/GRUB |
+| Full-disk encryption | LUKS via installer | LUKS via Anaconda | LUKS via archinstall | LUKS via disko/installer |
+| Snapshots/rollback | LVM snapshots or btrfs/Timeshift | btrfs/snapper | btrfs/snapper or LVM | btrfs/snapper or generation rollback |
+| Firmware updates | fwupd | fwupd | fwupd | fwupd |
+| Secure Boot | shim + MOK | shim + MOK | sbctl | lanzaboote/sbctl |
+| Backup | restic/borg + external target | restic/borg | restic/borg | restic/borg |
+
+Acceptance: machine boots to a recovery environment, root is encrypted, a snapshot or backup restores a deleted file, and firmware updates are available.
+
+## Layer 1 — Hardware Enablement
+
+- AMD Ryzen 7 7840U and Radeon 780M: recent kernel plus Mesa/RADV Vulkan; ROCm only if a workload needs compute beyond Vulkan.
+- Wi-Fi 7 Qualcomm WCN785x: test kernel/firmware support on the target distro before committing; Fedora and Arch may ship newer kernels sooner than Debian stable.
+- Audio: PipeWire with WirePlumber and ALSA UCM; keep PulseAudio compatibility only for legacy applications.
+- Power/thermal: `power-profiles-daemon` or tuned, `amd_pstate`, suspend/resume test, battery charge thresholds if supported.
+- Input: libinput, touchpad gestures, fingerprint reader support if the reader is used; webcam via V4L2.
+- Display: 3200x2000 eDP at 125% scaling, Wayland session; verify HiDPI scaling, screen sharing, and external display output if needed.
+
+## Layer 2 — Desktop and Everyday Experience
+
+| Capability | Ubuntu/Debian | Fedora | Arch | NixOS |
+|---|---|---|---|---|
+| GNOME desktop | `ubuntu-desktop-minimal` / `gnome-shell` | `@workstation-product` or GNOME group | `gnome` group | `services.desktopManager.gnome` |
+| Tiling + dock extensions | `gnome-shell-extension-ubuntu-dock`, Tiling Assistant | GNOME extensions via Extension Manager | same | Home Manager/GNOME extensions |
+| Browser | Chrome (deb) + Firefox (deb/flatpak) | Chrome + Firefox RPM/Flatpak | chrome + firefox | pkgs.google-chrome + firefox |
+| Terminals | Ghostty + GNOME Terminal | Ghostty + Ptyxis/GNOME Terminal | ghostty + ptyxis | programs.ghostty |
+| Files/archive | Nautilus, 7zip, file-roller | Nautilus, p7zip | nautilus, 7zip | gnome.nautilus, p7zip |
+| Notes/books | QOwnNotes/CherryTree, Calibre, Foliate | same or Flatpak | same | home-manager packages |
+| PDF/scan/print | Papers, MuPDF, Simple Scan, CUPS | Papers/Evince, Simple Scan, CUPS | same | printing service |
+| Chat/TV | Discord, Network Displays, Rygel, VLC | same | same | same |
+| Input methods | IBus + tables, fonts | IBus + tables, fonts | ibus + tables, noto fonts | i18n.inputMethod.ibus |
+
+Acceptance: Wayland session, scaling, audio, Bluetooth, printing, scanning/camera, screen sharing, and note/book workflows all work.
+
+## Layer 3 — Development Toolchain
+
+| Capability | Ubuntu/Debian | Fedora | Arch | NixOS |
+|---|---|---|---|---|
+| C/C++ | `build-essential`, `clang`, `clang-format`, `cmake`, `meson`, `ninja` | `gcc-c++`, `clang`, `cmake`, `meson`, `ninja-build` | `base-devel`, `clang`, `cmake`, `meson`, `ninja` | `gcc`, `clang`, `cmake`, `meson`, `ninja` |
+| GTK4 development | `libgtk-4-dev` | `gtk4-devel` | `gtk4` | `gtk4` |
+| Python | system Python + `uv` | python3 + uv | python + uv | python3 + uv |
+| Node | NVM or `mise` + Node LTS | nodejs or mise | nodejs or nvm | nodejs/mise |
+| Go | `golang-go` | `golang` | `go` | `go` |
+| Zig | snap or official tarball | official tarball | `zig` | `zig` |
+| Editors | VS Code deb, Neovim, Emacs, Vim | VS Code RPM, Neovim, Emacs | code, neovim, emacs | vscode, neovim, emacs |
+| Jupyter | `jupyter` metapackage + uv env | `python3-jupyter`/uv | jupyter | jupyter |
+| Local AI | llama.cpp (source or distro), Vulkan/Mesa, uv/Unsloth in venv | llama.cpp + ROCm/Vulkan | llama.cpp + Vulkan | llama.cpp + Vulkan |
+| Containers/VMs | Docker or Podman + Incus + libvirt | Podman/Docker + Incus + libvirt | same | virtualisation.incus/libvirt, docker/podman |
+
+Acceptance: rebuild the sample workflow for each active language; `make test`-style projects build; llama.cpp serves an alias on loopback; GTK4 app builds; AppImage handler and filetype chooser still work if kept as projects.
+
+## Layer 4 — 3D, CAD, Printing, and Media
+
+| Capability | Ubuntu/Debian | Fedora | Arch | NixOS |
+|---|---|---|---|---|
+| Parametric CAD | FreeCAD snap/AppImage or `freecad` | FreeCAD RPM/Flatpak | `freecad` | `freecad` |
+| Scripted CAD | OpenSCAD | OpenSCAD | openscad | openscad |
+| 3D modeling/render | Blender | Blender | blender | blender |
+| Slicing/printing | OrcaSlicer AppImage/Flatpak | OrcaSlicer AppImage/Flatpak | orca-slicer AUR/Flatpak | flatpak/AppImage |
+| Raster/vector art | GIMP, Krita (+ Inkscape if added) | GIMP, Krita, Inkscape | gimp, krita, inkscape | same |
+| Audio/video | ffmpeg, sox, VLC | ffmpeg, sox, vlc | same | same |
+| Games/emulation | Steam, Wine, emulator apps | Steam, Wine, emulator apps | steam, wine, emulators | same |
+
+Acceptance: open an existing CAD project, produce an STL, slice and print a test model, render a Blender scene, edit an image, and play a native Steam game.
+
+## Layer 5 — Network and Homelab Presence
+
+- SSH server enabled only on trusted networks; key-only login, no password authentication.
+- Firewall default deny inbound except explicitly needed services (SSH, CUPS, mDNS/DLNA if used).
+- Tailscale/WireGuard or OpenVPN chosen deliberately; the current host has OpenVPN enabled without evidence of active use.
+- Avahi, Rygel, Network Displays only when TV sharing is wanted.
+- Container bridges and Incus networks configured explicitly; remove redundant LXC bridge if Incus manages networking.
+- DNS and resolver: systemd-resolved; do not run two dnsmasq instances unless Incus/libvirt need them.
+
+## Layer 6 — Data, Config, and Identity Migration
+
+- Carry forward: SSH/GPG keys, Git configuration, browser profiles, note stores, Calibre library, project checkouts, AppImages, Steam library, Hugging Face/Unsloth models, printer configuration, desktop customizations.
+- Migrate deliberately: dotfiles (`~/.bashrc`, `.gitconfig`, `.config/ghostty`, git, GNOME dconf), custom systemd user units (`hermes-gateway`, `hex`), `llama.service` preset, and `/etc/apt` or package source notes.
+- Recreate rather than copy: OS-specific package lists, old `rc` configs, stale snap revisions, old kernel configs, and abandoned `.dotnet`/`.gemini` residue.
+- Keep private data on an encrypted volume or encrypted backup; never commit personal keys, model caches, or browser profiles to this repository.
+
+## Distribution Selection Guidance
+
+- Ubuntu/Debian: closest match to current host; lowest migration risk; widest hardware/ROCm support; snap/apt duplication must be actively managed.
+- Fedora: newer kernel/Mesa for the Ryzen 780M and Wi-Fi 7; strong Flatpak story; SELinux instead of AppArmor; smaller local-AI/ROCm ecosystem.
+- Arch: newest packages for CAD/AI/desktop; requires more maintenance discipline; good for a deliberate rebuild with current GPU support.
+- NixOS: strongest reproducibility and rollback; steeper learning curve; good if the host's Nix curiosity is to become a real workflow; weaker for proprietary/snap-only apps unless using Flatpak/containers.
+
+## Acceptance Checklist for an Equivalent Installation
+
+- Boots encrypted with working suspend/resume and firmware update path.
+- GNOME Wayland at 3200x2000/125%, audio through PipeWire, Bluetooth, Wi-Fi, webcam.
+- Printer queue works; scanner/camera path is documented.
+- C/C++/GTK4, Python/uv, Node LTS, Go, Zig, Git, editors, and Jupyter work.
+- llama.cpp serves configured aliases on loopback and a coding tool can call it.
+- CAD-to-print pipeline works with one FreeCAD channel and one OrcaSlicer channel.
+- Steam/native game and one emulator work.
+- Containers/VMs start and stop cleanly with one chosen stack; no stale images on install.
+- Notes/e-book/PDF workflow opens existing files.
+- Disk usage baseline is documented, backups restore a sample file, and no residual-config or duplicate package set remains.

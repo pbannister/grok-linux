@@ -1,0 +1,47 @@
+<h1>Dashboard</h1>
+
+<p>
+Point-in-time state captured by <code>scripts/site-state-fetch.sh</code>
+(<code>make state</code>) and substituted into this page at build time. A key
+with no value renders as <code>unavailable</code>, so the pages still build on
+a host where the project is not installed.
+</p>
+
+<h2>Repository</h2>
+
+<table>
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Fetched</td><td>__FETCHED__</td></tr>
+  <tr><td>Host</td><td>__HOST__</td></tr>
+  <tr><td>Branch</td><td>__BRANCH__</td></tr>
+  <tr><td>Commit</td><td>__COMMIT__</td></tr>
+</table>
+
+<h2>Examined host</h2>
+
+<table>
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Operating system</td><td>__OS_PRETTY__</td></tr>
+  <tr><td>Kernel</td><td>__KERNEL_RELEASE__</td></tr>
+  <tr><td>Desktop</td><td>__DESKTOP_SESSION__</td></tr>
+  <tr><td>GNOME Shell</td><td>__GNOME_SHELL__</td></tr>
+  <tr><td>Root filesystem usage</td><td>__ROOT_USAGE__</td></tr>
+</table>
+
+<h2>Packages and applications</h2>
+
+<table>
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Installed APT packages</td><td>__DPKG_INSTALLED__</td></tr>
+  <tr><td>Manually marked APT packages</td><td>__APT_MANUAL__</td></tr>
+  <tr><td>Residual-config APT packages</td><td>__APT_RESIDUAL__</td></tr>
+  <tr><td>Active snaps</td><td>__SNAP_ACTIVE__</td></tr>
+  <tr><td>Disabled snap revisions</td><td>__SNAP_DISABLED__</td></tr>
+  <tr><td>Active AppImages</td><td>__APPIMAGE_ACTIVE__</td></tr>
+  <tr><td>AppImage rollback copies</td><td>__APPIMAGE_PREVIOUS__</td></tr>
+  <tr><td>Docker images</td><td>__DOCKER_IMAGES__</td></tr>
+  <tr><td>Docker containers</td><td>__DOCKER_CONTAINERS__</td></tr>
+  <tr><td>Incus containers</td><td>__INCUS_CONTAINERS__</td></tr>
+  <tr><td>Installed Node versions</td><td>__NVM_VERSIONS__</td></tr>
+  <tr><td>Hugging Face model cache size</td><td>__HF_CACHE_SIZE__</td></tr>
+</table>
