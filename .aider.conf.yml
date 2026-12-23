@@ -1,7 +1,8 @@
 # Aider configuration specific to this project.
 #
 # Inject your rule/prompt instruction files as read-only context on launch.
-# Run `make rules` first on a fresh checkout so `common.in/` is unpacked.
+# Run `make rules` and `make guidance` first on a fresh checkout so `common.in/`
+# and `guidance.in/` are unpacked.
 # The order mirrors common.in/prompts/02-workflow.md section 1 (Load Project Rules);
 # AGENTS.md is the tool-neutral entry point and is read first.
 #
@@ -16,4 +17,5 @@ read:
   - prompts/10-project.md
   - prompts/common/03-glossary.md
   - common.in/prompts/flavors/01-semantic-sort-naming.md
+  - guidance.in/checklist/writing-checklist.md
   - tools/aider-rules.md

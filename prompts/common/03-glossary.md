@@ -17,6 +17,11 @@ authoritative file; the glossary never states a rule.
 - The cross-language rules listed in `common.in/prompts/common/01-universal-rules.md`.
 - They cover scope, clarification, anti-hallucination, privacy boundaries, risky operations, and language and format.
 
+## Shared writing guidance
+
+- The clear technical English guidance from `00-guidance-writing`, pinned in `guidance.lock` and unpacked into `guidance.in/` by `scripts/guidance-import.sh`.
+- Rules: `prompts/10-project.md`.
+
 ## One-sentence-per-line
 
 - A prose convention in which each sentence occupies one line, so a diff reads clearly.

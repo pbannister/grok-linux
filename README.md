@@ -28,6 +28,7 @@ This repository follows the `00-project-skeleton` pattern for collaborative deve
 
 A coding agent begins at `AGENTS.md`, the tool-neutral entry point.
 Shared rules are imported from a versioned bundle into `common.in/` (not version-controlled) per `rules.lock`, keeping `prompts/` strictly for project-specific rules, features, tasks, episodes, and glossary terms.
+Shared writing guidance is imported from a versioned bundle into `guidance.in/` (not version-controlled) per `guidance.lock`, and is used whenever generating prose that a human will read.
 
 The mandatory load order is in `common.in/prompts/02-workflow.md` section 1:
 
@@ -39,8 +40,15 @@ Human contributors should begin with:
 
 - `common.in/prompts/README.md` (run `make rules` or `make test` first on a fresh checkout)
 - `common.in/documents/README.md` (the inherited documents; `documents/README.md` indexes this project's own)
+- `guidance.in/checklist/writing-checklist.md` (writing guidance; run `make guidance` or `make test` first on a fresh checkout)
 
 Project-specific features are defined in `prompts/features/` and tasks in `prompts/tasks/`.
+
+## Writing Guidance
+
+Human-facing prose in this repository follows the pinned shared writing guidance in `guidance.in/`.
+Start with `guidance.in/checklist/writing-checklist.md`; the detailed guidance files live under `guidance.in/guidance/`.
+The project rule for using the guidance is in `prompts/10-project.md`.
 
 ## Top-Level Map
 
@@ -49,11 +57,13 @@ The directories and their purposes are listed in `common.in/prompts/01-contract.
 - `README.md` is the project overview.
 - `AGENTS.md` is the coding-agent entry point; it points at `common.in/prompts/` and `prompts/` and defines no rule.
 - `rules.lock` pins the versioned shared-rules bundle unpacked into `common.in/` by `scripts/rules-import.sh`.
+- `guidance.lock` pins the versioned shared writing-guidance bundle unpacked into `guidance.in/` by `scripts/guidance-import.sh`.
+- `guidance.in/` holds imported shared writing guidance; it is never version-controlled and never edited.
 - `documents/` holds this project's own documents; `common.in/documents/` holds the inherited documents.
 - `prompts/` holds project-specific rules, features, tasks, episodes, and glossary terms.
 - `records/` holds outcome, incident, and handoff records.
 - `TODO.md` tracks pending and completed project tasks.
-- `Makefile` drives bundle import (`make rules`), the site (`make site`), state capture (`make state`), the tests (`make test`), and cleanup (`make clean`).
+- `Makefile` drives bundle imports (`make rules`, `make guidance`), the site (`make site`), state capture (`make state`), the tests (`make test`), and cleanup (`make clean`).
 - `site.in/` and `site.out/` hold static-site input and generated output.
 - `scripts/`, `tests/`, `dataflow.in/`, and `dataflow.out/` hold scripts, validation, input data, and generated data products.
 

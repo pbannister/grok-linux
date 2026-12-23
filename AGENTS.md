@@ -15,6 +15,7 @@ authoritative file governs (`common.in/prompts/01-contract.md` section 2).
 ## Then
 
 - Project-local rules: `prompts/10-project.md` (and any `prompts/2*-*.md` deviation file when present).
+- Writing guidance: `guidance.in/checklist/writing-checklist.md` and the relevant `guidance.in/guidance/*.md` file when generating prose read by a human (see `prompts/10-project.md`).
 - The task: `common.in/prompts/how-to-write-tasks.md` defines the format a task must
   have.
 - The feature requirements the task references: `prompts/features/` and
@@ -27,7 +28,8 @@ authoritative file governs (`common.in/prompts/01-contract.md` section 2).
 ## Commands
 
 - `make rules` — import the pinned shared-rules bundle into `common.in/`.
-- `make test` — import `common.in/` if needed and run the repository check suite;
+- `make guidance` — import the pinned writing-guidance bundle into `guidance.in/`.
+- `make test` — import `common.in/` and `guidance.in/` if needed and run the repository check suite;
   it writes a log under `logs/`.
 - `make status` — the next open TODO item, the last test result, and the
   working-tree state, in one screen.
@@ -48,6 +50,19 @@ authoritative file governs (`common.in/prompts/01-contract.md` section 2).
 - `make test` runs `common.in/scripts/rules-check.sh`, which fails on a missing,
   edited, or tracked file in `common.in/`, a local file that restates shared
   text, or a stale deviation anchor.
+
+## Shared Writing Guidance
+
+- `guidance.lock` records the `00-guidance-writing` bundle version and SHA-256
+  digests this project pins.
+- `scripts/guidance-import.sh` unpacks that bundle into `guidance.in/`
+  (gitignored except `guidance.in/.gitkeep`). Never edit files under
+  `guidance.in/`: a shared guidance change belongs in `00-guidance-writing`,
+  followed by a bundle release and a recorded `guidance.lock` update.
+- The authoritative rule for using the guidance is `prompts/10-project.md`
+  (`Writing Guidance`).
+- `make test` runs `guidance.in/scripts/guidance-check.sh`, which fails on a
+  missing, edited, or tracked file in `guidance.in/`.
 
 ## Tool-Specific Files
 

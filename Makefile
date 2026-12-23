@@ -5,6 +5,7 @@
 #	Each rule calls the appropriate tool instead of reimplementing work:
 #		all:    the project's primary artifact (a cheap no-op when current)
 #		rules:  sh scripts/rules-import.sh (unpack pinned shared rules into common.in/)
+#		guidance: sh scripts/guidance-import.sh (unpack pinned writing guidance into guidance.in/)
 #		build:  sh scripts/site-build.sh
 #		site:   sh scripts/site-build.sh + sh scripts/site-condense.sh
 #		        (the standard page set; see common.in/prompts/features/02-project-pages.md)
@@ -32,6 +33,9 @@ all: build
 rules:
 	sh scripts/rules-import.sh
 
+guidance:
+	sh scripts/guidance-import.sh
+
 build:
 	sh scripts/site-build.sh
 
@@ -58,8 +62,9 @@ release:
 	sh scripts/release-package.sh
 
 clean:
-	rm -rf dataflow.out/* site.out/* logs/* common.in/* common.in/.[!.]*
+	rm -rf dataflow.out/* site.out/* logs/* common.in/* common.in/.[!.]* guidance.in/* guidance.in/.[!.]*
 	touch common.in/.gitkeep
+	touch guidance.in/.gitkeep
 
 test:
 	npm test
@@ -72,4 +77,4 @@ deploy:
 install:
 	@echo '==== No install yet defined'
 
-.PHONY: all rules build site state status maturity context check release clean test deploy install
+.PHONY: all rules guidance build site state status maturity context check release clean test deploy install

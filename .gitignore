@@ -30,3 +30,5 @@ intent-secrets*.json
 secrets/
 .env
 .env.*
+guidance.in/*
+!guidance.in/.gitkeep
