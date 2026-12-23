@@ -42,9 +42,9 @@ A single static binary with subcommands:
 - `intent discover [--interactive] [--format text|json] [--output FILE]` — read-only host probe, proposes intents with evidence, confidence, and residue candidates; writes nothing until confirmed.
 - `intent review` — optional text/TUI review of proposed intents; accept, reject, merge, add constraints, add provider preferences.
 - `intent export [--output FILE] [--git] [--offline-bundle FILE]` — writes the approved manifest and checksum, plus an optional offline bundle reference; detached signature verification is deferred beyond v0 per OQ-06; the separate plaintext secrets file is never included and is never encrypted by the tool.
-- `intent plan [--manifest FILE] [--distro auto] [--root PATH] [--secrets-file PATH] [--json]` — resolves providers, detects conflicts, shows already-satisfied abilities, gaps, and manual steps; never mutates.
-- `intent apply [--manifest FILE] [--plan FILE] [--yes] [--dry-run] [--root PATH] [--secrets-file PATH] [--offline-bundle FILE] [--resume REPORT]` — performs preflight, executes the reviewed plan idempotently, delegates to distro package manager and native config tools, supports rollback/snapshot hooks, and resumes a recorded partial failure.
-- `intent check [--manifest FILE] [--secrets-file PATH] [--json]` — runs acceptance probes and reports PASS/WARN/FAIL against intents without printing secret values.
+- `intent plan [--manifest FILE] [--distro auto] [--root PATH] [--secrets-file PATH] [--provider-catalog FILE] [--today DATE] [--json]` — resolves providers, detects conflicts, shows already-satisfied abilities, gaps, and manual steps; never mutates.
+- `intent apply [--manifest FILE] [--plan FILE] [--yes] [--dry-run] [--root PATH] [--secrets-file PATH] [--provider-catalog FILE] [--today DATE] [--offline-bundle FILE] [--resume REPORT]` — performs preflight, executes the reviewed plan idempotently, delegates to distro package manager and native config tools, supports rollback/snapshot hooks, and resumes a recorded partial failure.
+- `intent check [--manifest FILE] [--secrets-file PATH] [--today DATE] [--json]` — runs acceptance probes and reports PASS/WARN/FAIL against intents without printing secret values.
 - `intent diff [--manifest FILE]` — compares live host state with approved intent and reports drift or unrecorded change.
 - `intent validate [--manifest FILE]` — validates manifest syntax, schema version, IDs, constraints, and check references without touching the host.
 - `intent secrets template|check|set` — create an empty plaintext secrets template, check IDs and permissions without printing values, or set one value from stdin without `argv` exposure.
@@ -57,6 +57,7 @@ Design constraints for the binary:
 - Service actions declare system or user scope; user services run as the invoking user with that user's `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` through `systemctl --user`, and report unsupported or manual before mutation when the user session cannot be reached safely.
 - Only `intent secrets set` may read a secret value from redirected standard input or an explicitly interactive no-echo prompt, and `intent apply` may request terminal confirmation when `--yes` is absent; every other command fails rather than blocking on stdin.
 - Every command is idempotent and fail-closed; a missing provider is a reported gap, never a silent substitution.
+- Date comparisons for attestation expiry, the 14-day WARN window, and check timestamps use UTC calendar dates; `--today DATE` on plan, check, and apply overrides the current UTC date for tests and reproducible runs.
 - No runtime dependency on Python, Node, jq, curl, or a desktop environment.
 - Use `/proc`, `/sys`, `/etc/os-release`, XDG files, and native package-manager queries; parse only stable interfaces, with a fallback when a tool is absent.
 - Network is optional for discovery/check; plan/apply may need network or an offline package cache.
@@ -132,8 +133,8 @@ Key properties:
 - Checks are declarative evidence (built-in probe types plus parameters), not arbitrary shell snippets; a free-form command check requires an explicit policy opt-in.
 - Constraints capture policy: native-first, open-source, version floors, disk limits, privacy, offline, encryption, backup.
 - Every required constraint is enforceable: it maps to a typed probe or to an explicit owner attestation in the manifest `attestations` list with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`; a required constraint with neither fails validation or blocks planning.
-- Attestations use ISO dates: `expires` is optional and defaults to `date + 90 days`; when present it must be after `date` and in the future. Only one attestation per constraint is active; renewal records a new date and expiry with `renewed_from` pointing to the prior `id`, supersedes the prior entry, and a superseded entry is ignored rather than failed.
-- Attestation check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired; a required attestation in the 14-day WARN window still permits planning and apply with a visible warning, while a missing or expired attestation blocks them.
+- Attestations use ISO dates: `expires` is optional and defaults to `date + 90 days`; when present it must be a valid ISO date after `date`. Only one attestation per constraint is active; renewal records a new date and expiry with `renewed_from` pointing to the prior `id`, supersedes the prior entry, and a superseded entry is ignored rather than failed. Manifest validation rejects multiple active attestations for one constraint, missing or cyclic `renewed_from` references, and a renewal that does not supersede its predecessor.
+- `intent validate` checks attestation structure, required-constraint binding, active-entry resolution, `renewed_from` links, and date ordering without comparing against today; `intent check`, plan, and apply preflight compare expiry against the current or `--today` UTC date, report PASS outside 14 days, WARN within 14 days, and FAIL when missing or expired, and a required attestation in the WARN window still permits planning and apply with a visible warning while missing or expired blocks them.
 - Version compatibility: the manifest records manifest schema version and intent catalog version; the tool records tool version and provider catalog version in plan and apply provenance, and validation refuses an unknown schema, an incompatible intent catalog, or a manifest-pinned provider catalog version the binary cannot satisfy.
 - Secrets are IDs with purpose and required flags; values live in a separate plaintext secrets file outside Git and are never serialized into the manifest.
 - Data backups are separate references; the tool does not become a backup product.
@@ -144,7 +145,7 @@ Key properties:
 - The v0 trust anchors are local human approval in the session or a checksum obtained through a trusted out-of-band channel.
 - Unattended `--yes` apply requires one of those trust anchors; v0 does not claim signature verification, and a detached signature is optional later per `documents/09-open-questions.md` OQ-06.
 - The release binary checksum verification in M6 is the trust anchor for the tool itself.
-- The embedded provider catalog is trusted with the binary; a local override file is an explicit user decision and is recorded in plan provenance.
+- The embedded provider catalog is trusted with the binary; a local override loads only through an explicit `--provider-catalog FILE`, must pass schema and catalog-version validation against the manifest and tool, has its checksum recorded in plan provenance, and is refused when incompatible.
 - Threat: a malicious manifest requests unsafe changes.
     - Mitigation: typed actions and checks only, no arbitrary shell, path policy for file actions, preflight, and policy refusal.
 - Threat: a compromised provider catalog or update channel substitutes packages silently.
@@ -225,7 +226,8 @@ Do not start at Level 3: it multiplies distro-specific work before the core mani
 - Any preflight failure stops with zero mutations and a nonzero exit status.
 - Package metadata refresh runs only through the native manager when network is permitted and the manifest does not require offline; an offline plan requires a declared cache or fails closed.
 - Apply holds a lock with owner and process identity, recovers a stale lock explicitly, handles signals, and writes an atomic journal and resumable report.
-- `intent apply --resume REPORT` continues only actions not yet verified and re-runs preflight for the remaining actions.
+- Resumable reports use `intent-report/v1` JSON with manifest checksum, plan digest, host label, lock identity, timestamps, completed/pending/failed action IDs, and redacted failure reasons; secrets and raw personal data never appear.
+- `intent apply --resume REPORT` validates the report version and fields, refuses a tampered, incomplete, stale, or mismatched report, re-runs preflight, and continues only actions not yet verified.
 - `intent plan --json` emits a canonical plan digest; `intent apply --plan FILE` verifies that digest and refuses when the current plan differs from the reviewed plan unless the human re-approves it.
 - File-template actions are idempotent when the target already matches; a differing existing file is refused unless the action declares replacement, in which case undo retains only non-secret prior content and secret-bearing targets stay protected.
 - Before mutation, take a snapshot or record an explicit undo plan for modified files/services; package-manager rollback is distro-dependent, so state the limit honestly.

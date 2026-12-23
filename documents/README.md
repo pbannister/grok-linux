@@ -20,9 +20,9 @@ Do not rename or duplicate one without an explicit task.
 - `04-rebuild-capability-map.md` — a distribution-portable capability map, rebuild sequence, backup matrix, and rebuild acceptance checklist.
 - `05-adjacent-intents-and-additions.md` — useful additions and adjacent intents the present setup nearly serves.
 - `06-intent-configuration-practices.md` — existing practices and research for intent-based host configuration (verified 2026-12-23).
-- `07-distribution-agnostic-intent-tool.md` — design note for a standalone distribution-agnostic intent discovery and configuration tool.
-- `08-cpp-implementation-plan.md` — C++17 implementation plan, source layout, milestones, and test strategy.
-- `09-open-questions.md` — consolidated tool and host intent open questions with proposed defaults.
-- `10-secret-preservation-plan.md` — plaintext secrets file format, permissions, transport, and restore plan outside Git.
+- `07-distribution-agnostic-intent-tool.md` — design, trust model, typed manifest, discovery, and apply semantics for the standalone tool.
+- `08-cpp-implementation-plan.md` — C++17 implementation plan, source layout, build and test rules, vertical slice, milestones, and test strategy.
+- `09-open-questions.md` — consolidated tool and host intent open questions, including taxonomy, attestation, and compatibility defaults.
+- `10-secret-preservation-plan.md` — plaintext secrets file format, permissions, privilege, transport, and restore plan outside Git.
 
 When you add a document, add it here.

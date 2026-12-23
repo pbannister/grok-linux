@@ -17,10 +17,10 @@ The project has ten documents:
 - [`documents/04-rebuild-capability-map.md`](documents/04-rebuild-capability-map.md) — a distribution-portable capability map, rebuild sequence, backup matrix, and acceptance checklist.
 - [`documents/05-adjacent-intents-and-additions.md`](documents/05-adjacent-intents-and-additions.md) — useful additions and adjacent intents.
 - [`documents/06-intent-configuration-practices.md`](documents/06-intent-configuration-practices.md) — existing practices and research for intent-based host configuration.
-- [`documents/07-distribution-agnostic-intent-tool.md`](documents/07-distribution-agnostic-intent-tool.md) — design for a standalone, distribution-agnostic intent discovery and configuration tool.
-- [`documents/08-cpp-implementation-plan.md`](documents/08-cpp-implementation-plan.md) — C++17 module layout, build rules, milestones, and verification plan for the tool.
-- [`documents/09-open-questions.md`](documents/09-open-questions.md) — consolidated tool and host intent questions with proposed defaults.
-- [`documents/10-secret-preservation-plan.md`](documents/10-secret-preservation-plan.md) — plaintext secrets file plan outside Git, including transport and restore.
+- [`documents/07-distribution-agnostic-intent-tool.md`](documents/07-distribution-agnostic-intent-tool.md) — design, trust model, typed manifest, discovery, and apply semantics for the standalone tool.
+- [`documents/08-cpp-implementation-plan.md`](documents/08-cpp-implementation-plan.md) — C++17 module layout, build and test rules, vertical slice, milestones, and verification plan for the tool.
+- [`documents/09-open-questions.md`](documents/09-open-questions.md) — consolidated tool and host intent questions, including taxonomy, attestation, and compatibility defaults.
+- [`documents/10-secret-preservation-plan.md`](documents/10-secret-preservation-plan.md) — plaintext secrets file plan outside Git, including permissions, privilege, transport, and restore.
 
 ## Project Structure
 

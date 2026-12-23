@@ -135,10 +135,12 @@ sources/
 - Stable catalog IDs: namespaced slug IDs for intents and abilities (for example `development-workstation` and `parametric-cad`); host-local `INTENT-*` labels are optional aliases only.
 - The manifest records the catalog namespace and version; validation refuses an unknown or incompatible catalog version and reports a migration path instead of guessing.
 - Version compatibility checks manifest schema, intent catalog namespace and version, and any manifest-pinned provider catalog version; `sources/data/intent_catalog.json` owns the intent catalog namespace and version and `sources/data/provider_catalog.json` owns the provider catalog version; plan and apply provenance record tool version, intent catalog version, provider catalog version, distro release, and check results, and unknown or incompatible versions fail with exit 2 and a migration hint.
+- A local provider-catalog override loads only through an explicit `--provider-catalog FILE`, must pass schema and version compatibility validation against the manifest and tool, has its checksum recorded in plan provenance, and is refused when incompatible.
 - Provider hints are advisory; constraints (native-first, open-source, version floor, offline, no-snap) and provider metadata determine selection.
 - Every required constraint maps to a typed probe or to an explicit owner attestation in the manifest `attestations` list with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`; validation rejects an unbacked constraint, and check fails when a probe fails or an attestation is missing or expired.
-- Attestations use ISO dates: `expires` is optional and defaults to `date + 90 days`; when present it must be after `date` and in the future. Only one attestation per constraint is active; renewal records a new date and expiry with `renewed_from` pointing to the prior `id`, supersedes the prior entry, and a superseded entry is ignored rather than failed.
-- Attestation check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired; a required attestation in the 14-day WARN window still permits planning and apply with a visible warning, while a missing or expired attestation blocks both.
+- Attestations use ISO dates: `expires` is optional and defaults to `date + 90 days`; when present it must be a valid ISO date after `date`. Only one attestation per constraint is active; renewal records a new date and expiry with `renewed_from` pointing to the prior `id`, supersedes the prior entry, and a superseded entry is ignored rather than failed. Manifest validation rejects multiple active attestations for one constraint, missing or cyclic `renewed_from` links, and a renewal that does not supersede its predecessor.
+- `intent validate` checks attestation structure, required-constraint binding, active-entry resolution, `renewed_from` links, and date ordering without comparing against today; `intent check`, plan, and apply preflight compare expiry against the current or `--today` UTC date, report PASS outside 14 days, WARN within 14 days, and FAIL when missing or expired, and a required attestation in the 14-day WARN window still permits apply with a visible warning while missing or expired blocks both.
+- Date comparisons use UTC calendar dates; `--today DATE` on plan, check, and apply overrides the current UTC date, and tests inject a fixed clock so checked-in fixtures never become time-stale.
 - Checks are typed probes, not shell strings:
     - `binary-present` / `binary-version-at-least`
     - `package-installed`
@@ -184,8 +186,9 @@ sources/
 - Package metadata refresh runs through the native manager only when network is permitted and the manifest is not offline; offline apply requires a declared cache or fails closed.
 - `intent plan --json` emits a canonical plan digest; `intent apply --plan FILE` refuses when the current plan digest differs from the reviewed plan unless the human re-approves it.
 - `intent plan` and `intent apply` accept `--secrets-file PATH`; planning validates schema, ownership, permissions, and required IDs without printing values.
-- Apply checks privileges, acquires a lock with owner and process identity and explicit stale-lock recovery, handles signals, writes an atomic journal and resumable report, executes idempotently, and refuses to claim success until `intent check` passes.
-- `intent apply --resume REPORT` continues only actions not yet verified, re-runs preflight for remaining actions, and refuses an invalid or changed manifest.
+- Apply checks privileges, acquires a lock with owner and process identity and explicit stale-lock recovery, handles signals, writes an atomic journal and `intent-report/v1` JSON report, executes idempotently, and refuses to claim success until `intent check` passes.
+- Resumable reports record manifest checksum, plan digest, host label, lock identity, timestamps, completed/pending/failed action IDs, and redacted failure reasons; secrets and raw personal data never appear.
+- `intent apply --resume REPORT` validates the report version and fields, refuses a tampered, incomplete, stale, or mismatched report, re-runs preflight, and continues only actions not yet verified.
 - Secrets are used only by typed file-template actions; apply refuses insecure secret-file permissions and never writes values to world-readable files.
 - Package-manager rollback differs by distro; the undo record lists exact commands/files changed and any snapshot prerequisite that was not met.
 - Partial failures leave a resumable report and never silently continue to dependent actions.
@@ -216,16 +219,16 @@ sources/
 
 - Add `.clang-format`, `sources/CMakeLists.txt`, `sources/main.cpp`, `scripts/program-build.sh`, Makefile `program-build` target, and `make test` wiring that preserves the existing site `build` target.
 - Add the tool-gated C++ unit-test wrapper in a free `tests/60-79` slot; it builds inside `tests.out/<test-name>/build` and skips with the standard message when CMake or a C++ compiler is absent.
-- Implement `util/` text, filesystem, process argv execution, version, and JSON parser/writer with unit tests, fuzz or property tests, and explicit input-size and nesting limits.
+- Implement `util/` text, filesystem, process argv execution, version, UTC clock/date handling, and JSON parser/writer with unit tests, fuzz or property tests, and explicit input-size and nesting limits.
 - Deliverable: `make program-build` produces `dataflow.out/build/bin/intent --version`; `make test` passes.
 - Exit criteria: warnings-as-errors clean; no external runtime libraries; static-link check documented; parser limits and fuzz/property tests pass.
 
 ### M1 — Manifest core and validation
 
 - Implement `core/` model, schema, manifest read/write, canonical checksum, and `intent validate`.
-- Add round-trip, malformed JSON, duplicate-key, missing-field, unknown-schema, unknown-catalog, incompatible-catalog, unbacked-constraint, and attestation schema/lifecycle tests.
+- Add round-trip, malformed JSON, duplicate-key, missing-field, unknown-schema, unknown-catalog, incompatible-catalog, unbacked-constraint, attestation structure/date-ordering, multiple-active, and cyclic-renewal tests; include tests that validate accepts structurally valid expired attestations while check and preflight fail them.
 - Add canonical JSON and checksum test vectors and a version-compatibility test matrix.
-- Create `dataflow.in/intent-v0-example.json` as a fixture derived from the host intent model using portable catalog slug IDs with `INTENT-*` aliases and a sample attestation, so validation, checksum, and lifecycle tests exercise the full schema.
+- Create `dataflow.in/intent-v0-example.json` as a fixture derived from the host intent model using portable catalog slug IDs with `INTENT-*` aliases and a sample attestation dated for the fixed test clock `2026-12-23`, so validation, checksum, and lifecycle tests exercise the full schema; tests pass `--today 2026-12-23` or an injected clock so the checked-in fixture never becomes time-stale.
 - Exit criteria: validate accepts the example and rejects malformed fixtures with exit 2, including unknown or incompatible versions and unenforceable required constraints.
 
 ### M1.5 — Manifest-to-check vertical slice
@@ -247,7 +250,7 @@ sources/
 
 - Implement `plan/` catalog loader, resolver, constraint checks, and `intent plan --json`.
 - Add `adapter_apt` and `adapter_dnf` query/render support with fixture package databases or fake command shims.
-- Add tests for native-first selection, explicit pin, fallback, conflict, unsupported ability, provider catalog version compatibility, and unmet hardware requirements.
+- Add tests for native-first selection, explicit pin, fallback, conflict, unsupported ability, provider catalog version compatibility, local provider-catalog override schema/version/checksum validation, and unmet hardware requirements.
 - Exit criteria: the same manifest plans cleanly for Ubuntu and Fedora fixtures without hidden package translation and reports unmet hardware requirements as gaps.
 
 ### M4 — Apply and check MVP
@@ -257,8 +260,9 @@ sources/
 - Support packages, system and user services, simple file templates, and attestation expiry checks for apt/dnf/systemd.
 - Add `intent secrets template`, `secrets check`, and `secrets set` with mode `0600` enforcement, atomic writes, no-value-output tests, and refusal of group/other-readable files.
 - Add a privilege and ownership test matrix: portable unit tests inject ownership and UID metadata with ordinary fixture files; real root and `sudo` ownership and mode checks belong to a declared live-state test kept outside `make test`.
+- Add resumable-report schema, tamper, mismatch, and resume-preflight tests plus UTC and `--today` clock tests.
 - Add container/VM live-state tests kept outside `make test`; `make test` uses shims and never mutates the host.
-- Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, preflight refusal and file-template path or conflict violations leave zero mutations, a changed plan digest is refused, `--resume` continues a simulated partial apply, expired attestations and failed required probes exit nonzero, attestation default-expiry, invalid-expiry, renewal-supersession, PASS/WARN/FAIL, and WARN-permits-apply tests pass, and no test prints or stores a real secret.
+- Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, preflight refusal and file-template path or conflict violations leave zero mutations, a changed plan digest is refused, tampered, incomplete, stale, or mismatched resume reports are refused, `--resume` continues a simulated partial apply after preflight, expired attestations and failed required probes exit nonzero, attestation default-expiry, invalid-expiry, renewal-supersession, PASS/WARN/FAIL, validate-versus-check expiry, UTC/`--today` clock, and WARN-permits-apply tests pass, and no test prints or stores a real secret.
 
 ### M5 — Approval, export, and backup workflow
 
@@ -291,7 +295,8 @@ sources/
 
 ## Test Strategy
 
-- Unit tests cover JSON, manifest validation, checksum, rule matching, provider resolution, action rendering, sanitization, constraint checks, and probe parsing.
+- Unit tests cover JSON, manifest validation, checksum, rule matching, provider resolution, action rendering, sanitization, constraint checks, clock/date handling, report validation, and probe parsing.
+- Time-dependent tests inject a fixed UTC clock or `--today DATE` and use fixture dates valid for that clock; no portable test depends on the live wall-clock date.
 - JSON parser tests include canonical writer round-trip, checksum test vectors, explicit input-size and nesting limits, and fuzz or property cases.
 - C++ unit tests built by CMake run through the project runner and are included in `make test` without replacing the existing suite; the wrapper is tool-gated and skips with `SKIP: missing tool: <tool>` when CMake or a C++ compiler is absent.
 - Place portable tool tests in the reserved bands without colliding with existing tests: `tests/15-19` for parsers, manifest, schema, and checksum (existing `11`, `12`, and `14` occupy their slots); `tests/20-29` for catalog and provider resolution; `tests/30-49` for probe and action formats; `tests/60-79` for CLI, integration, and the tool-gated C++ unit-test wrapper.

@@ -84,7 +84,7 @@ When an item is decided, update this document and write the outcome record under
 ### OQ-13 — Provider catalog updates
 
 - Question: is the provider catalog embedded in each binary, external, or both with a signed/supplemental update path?
-- Proposed default: embed a versioned catalog in the binary for v0; allow an explicit local override file for testing and future updates. See OQ-23 for catalog version compatibility.
+- Proposed default: embed a versioned catalog in the binary for v0; allow an explicit local override only through `--provider-catalog FILE`, require schema and catalog-version validation against the manifest and tool, record its checksum in plan provenance, and refuse an incompatible override. See OQ-23 for catalog version compatibility.
 - Impact: release cadence, determinism, offline behavior.
 
 ### OQ-14 — Application layer policy
@@ -140,8 +140,9 @@ When an item is decided, update this document and write the outcome record under
 
 - Question: how are constraints such as encryption and backup enforced when no reliable typed probe exists?
 - Proposed default: required constraints map to a typed probe when one exists, such as `block-device-encrypted`; otherwise they require an explicit owner attestation in the manifest `attestations` list with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`.
-- Proposed default: attestations use ISO dates; `expires` is optional and defaults to `date + 90 days`, and when present must be after `date` and in the future.
-- Proposed default: only one attestation per constraint is active; renewal records a new date and expiry with `renewed_from` pointing to the prior `id` and supersedes the prior entry, which is ignored rather than failed; check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired, and a required attestation in the WARN window still permits planning and apply with a visible warning.
+- Proposed default: attestations use ISO dates; `expires` is optional and defaults to `date + 90 days`, and when present must be a valid ISO date after `date`; validation checks structure, required binding, single-active resolution, `renewed_from` links, and date ordering without evaluating expiry against today, while check, plan, and apply preflight compare against the current or `--today` UTC date.
+- Proposed default: only one attestation per constraint is active; validation rejects multiple active attestations, missing or cyclic `renewed_from` links, and renewals that do not supersede their predecessor; a superseded entry is ignored rather than failed; check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired, and a required attestation in the WARN window still permits planning and apply with a visible warning.
+- Proposed default: date comparisons use UTC calendar dates and plan, check, and apply accept `--today DATE` for tests and reproducible runs; tests inject a fixed clock so checked-in fixtures never become time-stale.
 - Proposed default: an unmet required installer-owned constraint such as encryption or backup is a policy refusal with exit 1 and a manual prerequisite gap before mutation, while exit 3 remains for an unsupported provider or ability.
 - Impact: schema, check types, apply refusal, and host verification.
 
