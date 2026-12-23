@@ -21,8 +21,8 @@ Requirements: `prompts/features/04-intent-configuration-tool.md`.
 * [ ] M1 — Manifest core: `intent/v0` model, schema validation, canonical checksum, `intent validate`, example fixture.
 * [ ] M2 — Read-only discovery: host/package/desktop/service probes, rule catalog, evidence/confidence/residue output, privacy tests.
 * [ ] M3 — Provider catalog and planner: embedded catalog, apt and dnf adapters, `intent plan --json`, fixture tests.
-* [ ] M4 — Apply and check MVP: typed actions, confirmation, dry-run, lock, undo report, `intent check`, disposable VM/container tests.
-* [ ] M5 — Approval and export workflow: canonical manifest, export/import checksum, secret references, offline bundle format, `intent diff`.
+* [ ] M4 — Apply and check MVP: typed actions, confirmation, dry-run, lock, undo report, `intent check`, protected secret-bearing file output, disposable VM/container tests.
+* [ ] M5 — Approval and export workflow: canonical manifest, export/import checksum, plaintext secrets file template/check/set and permission/redaction tests, offline bundle format, `intent diff`.
 * [ ] M6 — Minimal-dependency bootstrap: static release binary verification, USB bootstrap, `scripts/program-install.sh`, `--root` experiment.
 * [ ] M7 — Distribution breadth: Arch and openSUSE adapters, optional Flatpak/Nix/chezmoi backends, distro fixture sweep.
 * [ ] M8 — Drift checks and stabilization: read-only check timer example, failure hardening, schema freeze and support matrix.
@@ -43,3 +43,4 @@ See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent q
 * [x] Research intent-based host configuration practices in `documents/06-intent-configuration-practices.md` (2026-12-23).
 * [x] Design the distribution-agnostic intent configuration tool in `documents/07-distribution-agnostic-intent-tool.md` (2026-12-23).
 * [x] Add the C++ implementation plan in `documents/08-cpp-implementation-plan.md`, the consolidated open questions in `documents/09-open-questions.md`, and feature requirements in `prompts/features/04-intent-configuration-tool.md` (2026-12-23).
+* [x] Add the plaintext secret preservation plan in `documents/10-secret-preservation-plan.md`, ignore secret filename patterns, and update the tool requirements and open questions (2026-12-23).

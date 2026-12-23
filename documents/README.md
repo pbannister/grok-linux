@@ -23,5 +23,6 @@ Do not rename or duplicate one without an explicit task.
 - `07-distribution-agnostic-intent-tool.md` — design note for a standalone distribution-agnostic intent discovery and configuration tool.
 - `08-cpp-implementation-plan.md` — C++17 implementation plan, source layout, milestones, and test strategy.
 - `09-open-questions.md` — consolidated tool and host intent open questions with proposed defaults.
+- `10-secret-preservation-plan.md` — plaintext secrets file format, permissions, transport, and restore plan outside Git.
 
 When you add a document, add it here.

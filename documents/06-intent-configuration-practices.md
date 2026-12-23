@@ -53,7 +53,7 @@ This is the clearest lesson from RFC 9315 and from practice.
 - Intent: desired abilities and outcomes ("local AI runs on loopback", "3D CAD-to-print works").
 - Policy: safety, privacy, update, backup, and authorization constraints.
 - Configuration: package lists, Nix modules, Ansible roles, container image layers, Flatpak lists.
-- Secrets: keys, tokens, recovery material, encrypted with SOPS/age/GPG or a password manager; never in Git.
+- Secrets: keys, tokens, recovery material, encrypted with SOPS/age/GPG or a password manager, or kept in a separated plaintext file carried outside Git; never in Git. This project's tool uses the separated plaintext file approach; see `documents/10-secret-preservation-plan.md`.
 - Data: projects, models, Steam library, browser profiles, notes; backed up and restored separately from the OS.
 
 A rebuild should never infer intent from every installed package; it should map intent to abilities, abilities to acceptance checks, and only then to configuration.

@@ -23,3 +23,10 @@ __pycache__/
 
 # An accidental in-source build directory (builds belong in dataflow.out/build).
 build/
+
+# Plaintext intent secrets and transport copies (never commit; see documents/10-secret-preservation-plan.md).
+intent-secrets*.json
+*.secrets.json
+secrets/
+.env
+.env.*

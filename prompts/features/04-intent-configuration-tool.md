@@ -10,7 +10,7 @@ The tool decouples approved intent from any single distribution and must run wit
 - `INTENT-CONFIG-R001` — Discovery must be read-only, must never mutate the host, and must propose candidate intents with supporting evidence, confidence, and separately identified residue candidates.
 - `INTENT-CONFIG-R002` — A proposed intent must not become an approved manifest without explicit human confirmation or edit-and-validate approval.
 - `INTENT-CONFIG-R003` — Discovery must not read browser history, shell history, browser profiles, document contents, environment value dumps, secret files, or private key material by default.
-- `INTENT-CONFIG-R004` — The approved manifest must be a small, versioned, declarative JSON document (`intent/v0`) with stable intent and ability identifiers, provider hints, constraints, acceptance checks, and secret and data backup references only.
+- `INTENT-CONFIG-R004` — The approved manifest must be a small, versioned, declarative JSON document (`intent/v0`) with stable intent and ability identifiers, provider hints, constraints, acceptance checks, data backup references, and secret entries limited to IDs, purpose, and required flags.
 - `INTENT-CONFIG-R005` — Acceptance checks must be typed declarative probes; arbitrary shell snippets must not be interpreted by default, and any command probe must require an explicit policy opt-in with an argv array and timeout.
 - `INTENT-CONFIG-R006` — Planning must be read-only, must resolve abilities to distribution-specific providers without silent substitution, and must report already satisfied abilities, conflicts, gaps, and manual steps.
 - `INTENT-CONFIG-R007` — Applying must require explicit confirmation or an unattended `--yes` flag, support `--dry-run`, be idempotent for the supported actions, and delegate package, service, and configuration changes to the native tools of the target distribution.
@@ -22,6 +22,10 @@ The tool decouples approved intent from any single distribution and must run wit
 - `INTENT-CONFIG-R013` — Every command must support non-interactive use and stable JSON output for automation, and no command may block on standard input unless interactive review is explicitly requested.
 - `INTENT-CONFIG-R014` — The project test suite must use fixtures, shims, and sandboxed paths, never mutate the live host, and keep disposable container or VM tests outside `make test` with declared prerequisites.
 - `INTENT-CONFIG-R015` — The tool must support export to a small Git-friendly manifest and an optional checksummed offline bundle reference without storing large data or secrets in the repository.
+- `INTENT-CONFIG-R016` — Secret values must live only in a separate plaintext `intent-secrets.json` file outside every repository; manifests, templates, and exports must carry IDs only, and the tool must not claim to encrypt the file.
+- `INTENT-CONFIG-R017` — Secret commands must load values only from an explicit `--secrets-file` path or the documented default path, require a user-owned regular file with mode `0600` (refusing insecure permissions unless an explicit acknowledgement is given for media that cannot represent modes), and provide `secrets template`, `secrets check`, and `secrets set` without printing values or accepting secret values in `argv`.
+- `INTENT-CONFIG-R018` — Applying must use secret values only in typed file-template actions, force secret-bearing output files to mode `0600`, and never expose values through `argv`, child environments, logs, error messages, JSON reports, undo records, or exported artifacts.
+- `INTENT-CONFIG-R019` — Repository and publish hygiene must ignore the secret filename patterns, reject tracked secret files and published secret-file paths in tests, and document transport, loss, and rotation expectations.
 
 ## Behavior
 
@@ -29,6 +33,7 @@ The tool decouples approved intent from any single distribution and must run wit
 - Editing or approving the proposal produces a validated manifest that can be exported and checksummed.
 - Planning the manifest for a supported distribution produces a deterministic action plan and reports unsupported abilities instead of guessing.
 - Applying a plan changes only the planned typed actions, records undo information, and verifies the resulting abilities through acceptance checks.
+- Preparing secrets creates a plaintext template outside Git, validates a user-supplied plaintext secrets file without displaying values, and applies referenced values only to protected output files.
 - Checking or diffing a host against the manifest reports drift and failures with evidence and stable exit codes.
 
 ## Dependencies

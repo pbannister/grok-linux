@@ -20,7 +20,7 @@ Each item has a proposed default so work can proceed if the human does not overr
 ### OQ-03 — Scope boundary for base install, backup, secrets, and dotfiles
 
 - Question: how much does the tool own versus delegate?
-- Proposed default: delegate disk encryption/partitioning/boot to the installer, backups to restic/borg, secrets to a password manager/SOPS/age, and dotfiles to chezmoi/Home Manager unless a built-in minimal template layer is added later.
+- Proposed default: delegate disk encryption/partitioning/boot to the installer, backups to restic/borg, and dotfiles to chezmoi/Home Manager unless a built-in minimal template layer is added later; the tool owns only the plaintext secrets file workflow and manifest references, not encryption or password-manager integration.
 - Impact: feature scope and minimal-dependency promise.
 
 ### OQ-04 — GUI and desktop acceptance checks
@@ -38,7 +38,7 @@ Each item has a proposed default so work can proceed if the human does not overr
 ### OQ-06 — Offline trust anchor and signing
 
 - Question: how is an offline USB manifest or binary trusted: checksum in manifest, signed release, signature on manifest, or both?
-- Proposed default: checksum the manifest and verify release binary checksum; add optional detached signature later with an external `gpg`/`minisign` helper rather than shipping a crypto stack in v0.
+- Proposed default: checksum the manifest and verify release binary checksum; the plaintext secrets file is transported outside Git by trusted media, optionally inside an externally encrypted volume; add optional detached signature later with an external `gpg`/`minisign` helper rather than shipping a crypto stack in v0.
 - Impact: security model, offline workflow, minimal dependencies.
 
 ### OQ-07 — Rollback guarantees
@@ -101,11 +101,12 @@ Each item has a proposed default so work can proceed if the human does not overr
 - Proposed default: no arbitrary shell; provide typed probes and typed actions, with `command-exit`/argv only under an explicit policy opt-in for trusted manifests.
 - Impact: security model, provider coverage for niche tools.
 
-### OQ-17 — Secrets backends in v0
+### OQ-17 — Plaintext secrets file details
 
-- Question: which secret backends are referenced in v0?
-- Proposed default: reference-only model with backend names and no fetching in read-only commands; start with environment/file/password-manager references and integrate a real backend later.
-- Impact: manifest schema and offline restore UX.
+- Question: confirm the plaintext secrets file format, path, permission policy, and whether a `KEY=value` authoring front end is wanted.
+- Proposed default: plaintext JSON `intent-secrets/v1`, default path `${XDG_CONFIG_HOME:-$HOME/.config}/intent/intent-secrets.json`, mode `0600`, explicit `--secrets-file` override, and no tool-provided encryption. See `documents/10-secret-preservation-plan.md`.
+- Status: direction set by the owner (plaintext file, never in Git); schema/path details open.
+- Impact: manifest schema, CLI verbs, backup/transport UX.
 
 ### OQ-18 — Data backup references
 

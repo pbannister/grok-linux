@@ -13,7 +13,8 @@ This plan turns `documents/07-distribution-agnostic-intent-tool.md` into a C++17
 - Read-only commands (`discover`, `validate`, `plan`, `check`, `diff`, `export`) run unprivileged and never mutate the host.
 - `apply` is privileged and mutates only through typed actions and native tools.
 - Configuration intent is portable; distribution-specific rendering belongs in adapters and provider definitions.
-- Secrets remain references; large data and backups remain outside the tool.
+- Secrets remain references in the manifest; values live in a separate plaintext `intent-secrets.json` file outside Git, transported by the user and never encrypted by the tool (`documents/10-secret-preservation-plan.md`).
+- Large data and backups remain outside the tool.
 
 ## Style and Build Rules
 
@@ -137,7 +138,9 @@ sources/
     - `path-exists` / `file-contains`
     - `port-listening-loopback`
     - `command-exit` only with policy opt-in and an argv array, timeout, and no shell
-- Secret entries have IDs and backend types only; the tool refuses to serialize secret values.
+- Secret entries have IDs, purpose, and required flags only; the tool refuses to serialize secret values.
+- The plaintext secrets file (`intent-secrets/v1`) lives outside the repository, defaults to `${XDG_CONFIG_HOME:-$HOME/.config}/intent/intent-secrets.json`, and is loaded only through an explicit `--secrets-file PATH` or that default path.
+- Secret values never appear in `argv`, child environments, JSON reports, undo records, logs, error messages, or `intent export`; secret-bearing output files default to mode `0600`.
 - Every check returns PASS/WARN/FAIL/UNKNOWN with evidence, command/argv, and timestamp.
 
 ## Discovery and Review
@@ -157,7 +160,9 @@ sources/
 - Typed actions only: package install/remove, service enable/disable/restart, file create/modify from template, sysctl/setting, Flatpak install (optional), and `manual` steps.
 - No arbitrary shell action exists in v0. If an ability cannot be expressed as typed actions, the plan reports a manual step.
 - `intent apply` requires `--yes` or interactive confirmation; `--dry-run` prints the plan and changes nothing.
+- `intent plan` and `intent apply` accept `--secrets-file PATH`; planning validates schema, ownership, permissions, and required IDs without printing values.
 - Apply checks privileges, acquires a lock, records an undo note, executes idempotently, and refuses to claim success until `intent check` passes.
+- Secrets are used only by typed file-template actions; apply refuses insecure secret-file permissions and never writes values to world-readable files.
 - Package-manager rollback differs by distro; the undo record lists exact commands/files changed and any snapshot prerequisite that was not met.
 - Partial failures leave a resumable report and never silently continue to dependent actions.
 
@@ -214,15 +219,17 @@ sources/
 
 - Implement typed actions, permission checks, lock, dry-run, confirmation, undo notes, and `intent check` probe runner.
 - Support packages, services, and simple file templates for apt/dnf/systemd.
+- Add `intent secrets template`, `secrets check`, and `secrets set` with mode `0600` enforcement, atomic writes, no-value-output tests, and refusal of group/other-readable files.
 - Add container/VM live-state tests kept outside `make test`; `make test` uses shims and never mutates the host.
-- Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, and failed checks exit nonzero.
+- Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, failed checks exit nonzero, and no test prints or stores a real secret.
 
 ### M5 — Approval, export, and backup workflow
 
 - Add manifest canonicalization, checksum/signature verification, secret-reference validation, and `intent diff`.
-- Add offline bundle manifest format and checksum (large data stays external).
+- Add offline bundle manifest format and checksum (large data stays external; the plaintext secrets file is never included; the bundle may reference its external transport).
+- Add repository hygiene tests for ignored secret filenames and trackable secret-file detection; keep the publish leak gate clean.
 - Refine review workflow text output; add `intent review` only if editing a proposal file proves insufficient.
-- Exit criteria: export and import round-trip; tampered manifest/checksum is refused; secrets never appear in output.
+- Exit criteria: export and import round-trip; tampered manifest/checksum is refused; secrets never appear in output; secret-file permission or schema failures exit nonzero.
 
 ### M6 — Minimal-dependency bootstrap and early install
 
@@ -262,12 +269,14 @@ sources/
 - Provider catalog maintenance: keep catalog versioned, tested on fixtures, and let plans report unsupported abilities instead of guessing.
 - GUI/desktop checks: keep probes headless and declarative; optional desktop-session checks run only when a session is present.
 - Over-scoping into installer/backup/secrets: keep those boundaries explicit in the plan and docs.
+- Plaintext secrets exposure or loss: enforce `0600`/owner checks, atomic writes, redaction tests, no `argv`/environment/log leakage, repository ignore tests, and clear transport guidance; rotation is the user's recovery path.
 - Security of external manifests: typed actions/checks only, no arbitrary shell, explicit trust for opt-in commands, checksum/signature verification.
 
 ## Definition of Done for the First Useful Release
 
 - `intent validate`, `intent discover`, `intent plan`, `intent check`, `intent apply --dry-run`, and `intent apply --yes` work for Ubuntu/Debian and Fedora fixtures.
 - The approved manifest for this host round-trips through export/import and validates.
+- The plaintext secrets file template/check/set workflow works outside Git, refuses insecure permissions, and never leaks values into output.
 - Apply is idempotent in a disposable VM/container; a failed required check yields a nonzero exit.
 - The release binary is single-file, static, and has no interpreter or daemon dependency.
 - `make test` passes with no host mutation, and the documentation explains supported distros, limitations, and rollback behavior.

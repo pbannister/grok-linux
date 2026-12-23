@@ -9,7 +9,7 @@ Some installed components are unneeded, some capabilities are missing, and some 
 ## Status
 
 Initial inventory and intent analysis complete (verified 2026-12-23).
-The project has nine documents:
+The project has ten documents:
 
 - [`documents/01-host-configuration-inventory.md`](documents/01-host-configuration-inventory.md) — observed hardware, OS, packages, services, and application inventory.
 - [`documents/02-deducing-intent.md`](documents/02-deducing-intent.md) — inferred intents, confidence, and what the host is not.
@@ -20,6 +20,7 @@ The project has nine documents:
 - [`documents/07-distribution-agnostic-intent-tool.md`](documents/07-distribution-agnostic-intent-tool.md) — design for a standalone, distribution-agnostic intent discovery and configuration tool.
 - [`documents/08-cpp-implementation-plan.md`](documents/08-cpp-implementation-plan.md) — C++17 module layout, build rules, milestones, and verification plan for the tool.
 - [`documents/09-open-questions.md`](documents/09-open-questions.md) — consolidated tool and host intent questions with proposed defaults.
+- [`documents/10-secret-preservation-plan.md`](documents/10-secret-preservation-plan.md) — plaintext secrets file plan outside Git, including transport and restore.
 
 ## Project Structure
 
@@ -60,6 +61,7 @@ The directories and their purposes are listed in `common.in/prompts/01-contract.
 
 The host inventory is published with the project pages, so the repository must not contain credentials, keys, usernames, home-directory paths, private network addresses, or MAC addresses.
 Raw host observations stay outside the repository; documents summarize sanitized facts.
+Secret values live only in a separate plaintext `intent-secrets.json` file outside Git (see `documents/10-secret-preservation-plan.md`), never in the manifest or repository.
 `make check` runs `scripts/leak-gate.sh` over `site.out/`.
 
 ## Project Settings
