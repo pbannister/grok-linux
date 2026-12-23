@@ -26,6 +26,9 @@ The tool decouples approved intent from any single distribution and must run wit
 - `INTENT-CONFIG-R017` — Secret commands must load values only from an explicit `--secrets-file` path or the documented default path, require a user-owned regular file with mode `0600` (refusing insecure permissions unless an explicit acknowledgement is given for media that cannot represent modes), and provide `secrets template`, `secrets check`, and `secrets set` without printing values or accepting secret values in `argv`.
 - `INTENT-CONFIG-R018` — Applying must use secret values only in typed file-template actions, force secret-bearing output files to mode `0600`, and never expose values through `argv`, child environments, logs, error messages, JSON reports, undo records, or exported artifacts.
 - `INTENT-CONFIG-R019` — Repository and publish hygiene must ignore the secret filename patterns, reject tracked secret files and published secret-file paths in tests, and document transport, loss, and rotation expectations.
+- `INTENT-CONFIG-R020` — Manifest integrity checks must distinguish integrity from authenticity; unattended apply must require an explicit trust anchor (local human approval or an out-of-band trusted checksum), and v0 must not claim signature verification.
+- `INTENT-CONFIG-R021` — Applying must complete a full preflight before the first mutation (manifest trust, schema, policy constraints, required secrets, provider support, action targets, disk space, package-manager locks, metadata freshness, and network or offline mode), acquire a lock, handle partial failure with an atomic resumable report and an explicit resume path, and apply a reviewed plan only while its digest matches.
+- `INTENT-CONFIG-R022` — Typed file-template actions must declare their target, owner, mode, conflict policy, and allowed root; path resolution must refuse traversal and symlink escape, a differing existing file must be refused unless replacement is explicit, and secret-bearing targets must be written atomically with protected permissions before content is written.
 
 ## Behavior
 
@@ -33,6 +36,7 @@ The tool decouples approved intent from any single distribution and must run wit
 - Editing or approving the proposal produces a validated manifest that can be exported and checksummed.
 - Planning the manifest for a supported distribution produces a deterministic action plan and reports unsupported abilities instead of guessing.
 - Applying a plan changes only the planned typed actions, records undo information, and verifies the resulting abilities through acceptance checks.
+- Applying refuses an untrusted or changed plan, performs full preflight before mutation, refuses unsafe file targets and unapproved replacements, and resumes a failed apply from a recorded report.
 - Preparing secrets creates a plaintext template outside Git, validates a user-supplied plaintext secrets file without displaying values, and applies referenced values only to protected output files.
 - Checking or diffing a host against the manifest reports drift and failures with evidence and stable exit codes.
 

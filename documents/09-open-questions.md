@@ -38,7 +38,9 @@ Each item has a proposed default so work can proceed if the human does not overr
 ### OQ-06 — Offline trust anchor and signing
 
 - Question: how is an offline USB manifest or binary trusted: checksum in manifest, signed release, signature on manifest, or both?
-- Proposed default: checksum the manifest and verify release binary checksum; the plaintext secrets file is transported outside Git by trusted media, optionally inside an externally encrypted volume; add optional detached signature later with an external `gpg`/`minisign` helper rather than shipping a crypto stack in v0.
+- Proposed default: checksum the manifest and verify the release binary checksum; treat a manifest checksum as integrity only, so unattended `--yes` apply requires an explicit trust anchor: local human approval or a checksum transported out-of-band through a trusted channel.
+- Proposed default: the plaintext secrets file is transported outside Git by trusted media, optionally inside an externally encrypted volume; add optional detached signature later with an external `gpg`/`minisign` helper rather than shipping a crypto stack in v0.
+- Status: v0 does not claim signed manifests.
 - Impact: security model, offline workflow, minimal dependencies.
 
 ### OQ-07 — Rollback guarantees

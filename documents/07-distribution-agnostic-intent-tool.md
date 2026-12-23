@@ -43,7 +43,7 @@ A single static binary with subcommands:
 - `intent review` — optional text/TUI review of proposed intents; accept, reject, merge, add constraints, add provider preferences.
 - `intent export [--output FILE] [--git] [--offline-bundle FILE]` — writes the approved manifest; optional checksum/signature and offline bundle references; the separate plaintext secrets file is never included and is never encrypted by the tool.
 - `intent plan [--manifest FILE] [--distro auto] [--root PATH] [--secrets-file PATH] [--json]` — resolves providers, detects conflicts, shows already-satisfied abilities, gaps, and manual steps; never mutates.
-- `intent apply [--manifest FILE] [--yes] [--dry-run] [--root PATH] [--secrets-file PATH] [--offline-bundle FILE]` — executes the plan idempotently, delegates to distro package manager and native config tools, supports rollback/snapshot hooks.
+- `intent apply [--manifest FILE] [--plan FILE] [--yes] [--dry-run] [--root PATH] [--secrets-file PATH] [--offline-bundle FILE] [--resume REPORT]` — performs preflight, executes the reviewed plan idempotently, delegates to distro package manager and native config tools, supports rollback/snapshot hooks, and resumes a recorded partial failure.
 - `intent check [--manifest FILE] [--secrets-file PATH] [--json]` — runs acceptance probes and reports PASS/WARN/FAIL against intents without printing secret values.
 - `intent diff [--manifest FILE]` — compares live host state with approved intent and reports drift or unrecorded change.
 - `intent validate [--manifest FILE]` — validates manifest syntax, schema version, IDs, constraints, and check references without touching the host.
@@ -112,6 +112,26 @@ Key properties:
 - Secrets are IDs with purpose and required flags; values live in a separate plaintext secrets file outside Git and are never serialized into the manifest.
 - Data backups are separate references; the tool does not become a backup product.
 
+## Trust and Threat Model
+
+- A manifest checksum verifies integrity, not authorship; it detects corruption or a changed manifest relative to a trusted digest.
+- The v0 trust anchors are local human approval in the session or a checksum obtained through a trusted out-of-band channel.
+- Unattended `--yes` apply requires one of those trust anchors; v0 does not claim signature verification, and a detached signature is optional later per `documents/09-open-questions.md` OQ-06.
+- The release binary checksum verification in M6 is the trust anchor for the tool itself.
+- The embedded provider catalog is trusted with the binary; a local override file is an explicit user decision and is recorded in plan provenance.
+- Threat: a malicious manifest requests unsafe changes.
+    - Mitigation: typed actions and checks only, no arbitrary shell, path policy for file actions, preflight, and policy refusal.
+- Threat: a compromised provider catalog or update channel substitutes packages silently.
+    - Mitigation: versioned embedded catalog, no silent substitution, explicit override, and recorded catalog version in provenance.
+- Threat: a file-template action escapes its target through traversal or a symlink.
+    - Mitigation: declared allowed roots, canonical path resolution, symlink-escape refusal, explicit owner and mode, and sensitive-path refusal unless explicitly permitted.
+- Threat: secret values leak through output, arguments, environment, logs, or undo state.
+    - Mitigation: separate secrets file, no `argv` or environment exposure, redaction tests, protected temp files, and no values in reports or undo records.
+- Threat: network or upstream package sources are untrusted.
+    - Mitigation: signed distribution repositories, verified downloads, no remote script piped to a shell, and fail-closed offline behavior.
+- Threat: a partial apply leaves the host inconsistent.
+    - Mitigation: full preflight, lock, atomic journal and resumable report, idempotent actions, and nonzero exit until required checks pass.
+
 ## Discovery and Confirmation
 
 Discovery must deduce intent, not merely snapshot packages.
@@ -167,7 +187,14 @@ Do not start at Level 3: it multiplies distro-specific work before the core mani
 ## Safety and Failure Model
 
 - Read-only by default: discover, plan, check, diff, export require no root and make no changes.
-- Apply requires confirmation; in unattended installs require a signed/approved manifest and `--yes`.
+- Apply requires confirmation; in unattended installs require an approved manifest with a verified trust anchor and `--yes`.
+- Before the first mutation, apply performs a full preflight: manifest trust anchor, schema, policy constraints, required secrets, provider support, typed-action targets and path policy, disk space, package-manager locks, metadata freshness, and network or offline mode.
+- Any preflight failure stops with zero mutations and a nonzero exit status.
+- Package metadata refresh runs only through the native manager when network is permitted and the manifest does not require offline; an offline plan requires a declared cache or fails closed.
+- Apply holds a lock with owner and process identity, recovers a stale lock explicitly, handles signals, and writes an atomic journal and resumable report.
+- `intent apply --resume REPORT` continues only actions not yet verified and re-runs preflight for the remaining actions.
+- `intent plan --json` emits a canonical plan digest; `intent apply --plan FILE` verifies that digest and refuses when the current plan differs from the reviewed plan unless the human re-approves it.
+- File-template actions are idempotent when the target already matches; a differing existing file is refused unless the action declares replacement, in which case undo retains only non-secret prior content and secret-bearing targets stay protected.
 - Before mutation, take a snapshot or record an explicit undo plan for modified files/services; package-manager rollback is distro-dependent, so state the limit honestly.
 - Never pipe remote scripts to a shell; verify downloads; install only from configured signed repos or checksummed artifacts.
 - Fail closed on policy violations: missing encryption/backup, missing required secret, insecure secrets-file permissions, unknown provider, or distro version outside support.

@@ -66,6 +66,7 @@ This document defines how the intent configuration tool preserves secrets in a p
 - `intent secrets set --secrets-file PATH ID` — read one value from standard input or a no-echo prompt, update atomically, never accept the value in `argv`, and never print it.
 - `intent plan --manifest intent.json --secrets-file PATH` — report missing required secrets as plan gaps; no value is printed or written by planning.
 - `intent apply --manifest intent.json --secrets-file PATH` — load only referenced IDs, substitute values only into typed file-template actions, and force secret-bearing output files to mode `0600` unless the manifest explicitly declares a stricter policy.
+- Secret-bearing temp files use mode `0600` before content is written and replace the target atomically; undo records for secret-bearing targets report path and action only, and any protected backup outside the report stays mode `0600` and is never exported.
 - `intent check` does not print secret values; if a typed probe needs a secret, it reports PASS/FAIL with a redacted reason.
 - Secret values are never passed as command-line arguments, never placed in process environment for child commands, never included in JSON reports, undo records, logs, or error messages, and never included in `intent export`.
 - The manifest export records only the secret IDs and a statement that values are external; it never serializes the secrets file or its values.

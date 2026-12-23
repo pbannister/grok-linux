@@ -159,9 +159,14 @@ sources/
 - The plan lists each action with type, target, provider, reason, already-satisfied state, and acceptance checks.
 - Typed actions only: package install/remove, service enable/disable/restart, file create/modify from template, sysctl/setting, Flatpak install (optional), and `manual` steps.
 - No arbitrary shell action exists in v0. If an ability cannot be expressed as typed actions, the plan reports a manual step.
-- `intent apply` requires `--yes` or interactive confirmation; `--dry-run` prints the plan and changes nothing.
+- File-template actions declare the target path, owner, mode, conflict policy, and allowed root; path resolution rejects traversal and symlink escapes, a differing existing file is refused unless replacement is explicit, and secret-bearing targets use mode `0600` before content is written.
+- `intent apply` requires `--yes` or interactive confirmation and enforces the trust anchors in `documents/07-distribution-agnostic-intent-tool.md`; `--dry-run` prints the plan and changes nothing.
+- Preflight runs before the first mutation: it revalidates manifest trust and schema, policy constraints, required secrets, provider support, action targets and path policy, disk space, package-manager locks, metadata freshness, and network or offline mode; any failure stops with zero mutations.
+- Package metadata refresh runs through the native manager only when network is permitted and the manifest is not offline; offline apply requires a declared cache or fails closed.
+- `intent plan --json` emits a canonical plan digest; `intent apply --plan FILE` refuses when the current plan digest differs from the reviewed plan unless the human re-approves it.
 - `intent plan` and `intent apply` accept `--secrets-file PATH`; planning validates schema, ownership, permissions, and required IDs without printing values.
-- Apply checks privileges, acquires a lock, records an undo note, executes idempotently, and refuses to claim success until `intent check` passes.
+- Apply checks privileges, acquires a lock with owner and process identity and explicit stale-lock recovery, handles signals, writes an atomic journal and resumable report, executes idempotently, and refuses to claim success until `intent check` passes.
+- `intent apply --resume REPORT` continues only actions not yet verified, re-runs preflight for remaining actions, and refuses an invalid or changed manifest.
 - Secrets are used only by typed file-template actions; apply refuses insecure secret-file permissions and never writes values to world-readable files.
 - Package-manager rollback differs by distro; the undo record lists exact commands/files changed and any snapshot prerequisite that was not met.
 - Partial failures leave a resumable report and never silently continue to dependent actions.
@@ -221,7 +226,7 @@ sources/
 - Support packages, services, and simple file templates for apt/dnf/systemd.
 - Add `intent secrets template`, `secrets check`, and `secrets set` with mode `0600` enforcement, atomic writes, no-value-output tests, and refusal of group/other-readable files.
 - Add container/VM live-state tests kept outside `make test`; `make test` uses shims and never mutates the host.
-- Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, failed checks exit nonzero, and no test prints or stores a real secret.
+- Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, preflight refusal and file-template path or conflict violations leave zero mutations, a changed plan digest is refused, `--resume` continues a simulated partial apply, failed checks exit nonzero, and no test prints or stores a real secret.
 
 ### M5 — Approval, export, and backup workflow
 

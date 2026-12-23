@@ -17,7 +17,7 @@ Do not rename or duplicate one without an explicit task.
 - `01-host-configuration-inventory.md` — what was installed and configured on the examined host (verified 2026-12-23).
 - `02-deducing-intent.md` — the intent model inferred from the installed set, with confidence and non-intents.
 - `03-component-fit-inventory.md` — how well installed components serve the intents, cleanup candidates, and alternatives.
-- `04-rebuild-capability-map.md` — a distribution-portable capability map and rebuild acceptance checklist.
+- `04-rebuild-capability-map.md` — a distribution-portable capability map, rebuild sequence, backup matrix, and rebuild acceptance checklist.
 - `05-adjacent-intents-and-additions.md` — useful additions and adjacent intents the present setup nearly serves.
 - `06-intent-configuration-practices.md` — existing practices and research for intent-based host configuration (verified 2026-12-23).
 - `07-distribution-agnostic-intent-tool.md` — design note for a standalone distribution-agnostic intent discovery and configuration tool.

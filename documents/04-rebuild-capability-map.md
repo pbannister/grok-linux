@@ -16,6 +16,48 @@ It describes abilities rather than package names, names representative equivalen
 - Keep a documented recovery path: live USB, LUKS recovery key, bootable snapshot or backup, and tested restore.
 - Separate "active" from "archive": models, game libraries, and old experiments can live on a secondary volume or archived directory instead of the base system.
 
+## Rebuild Sequence and Gates
+
+The rebuild proceeds in order, and each gate must pass before the next phase starts.
+
+1. **Protect and recover the existing host.**
+    - Create an encrypted backup (for example restic or borg with an encrypted target), restore a sample file, and record the recovery drill.
+    - Decide disk encryption, snapshot, and backup strategy before any cleanup, experiment, or system mutation.
+    - Confirm the `intent-secrets.json` transport plan and permissions outside Git.
+    - Gate: a documented backup exists and a restore was tested.
+2. **Ratify intent and policy.**
+    - Confirm the intent model, open questions, feature requirements, package policy, and container policy.
+    - Gate: the owner accepts the intent baseline and the rebuild scope.
+3. **Run target experiments.**
+    - Run the Home Manager/NixOS VM and Bluefin/bootc VM experiments against the same acceptance checks.
+    - Gate: one target distribution and packaging model is chosen with recorded evidence.
+4. **Rehearse the migration.**
+    - Build the target in a VM or on a spare disk, restore the backup, and run the acceptance checklist.
+    - Gate: the rehearsal passes or every remaining gap has a recorded manual step.
+5. **Install the target system.**
+    - Use an installer with root encryption, snapshots or backup, and a tested recovery path.
+    - Gate: the new host boots encrypted and its recovery environment works.
+6. **Restore and apply.**
+    - Copy the verified binary and manifest, check and apply secrets, run the plan and dry-run, apply, then restore data.
+    - Gate: `intent check` passes every required ability and the restore is verified.
+7. **Accept and cut over.**
+    - Complete the acceptance checklist, keep the old host as a read-only rollback until acceptance is accepted, then decommission and sanitize it.
+    - Gate: the owner accepts the result and the rollback window closes.
+
+## Data Inventory and Backup Matrix
+
+Classify host data before cleanup or migration; never copy secret values into this repository.
+
+| Data | Examples | Backup need | Rebuild path |
+|---|---|---|---|
+| Source and projects | repositories, workspace, local tools, notes | Must back up | Restore from encrypted backup |
+| Personal documents | Desktop notes, Documents, e-books, Calibre library | Must back up | Restore from encrypted backup |
+| Keys and credentials | SSH/GPG keys, tokens, certificates | Must back up | Separate plaintext `intent-secrets.json` outside Git per `documents/10-secret-preservation-plan.md` |
+| Desktop and user configuration | dotfiles, GNOME dconf, custom user units, input methods, printer settings | Selectively back up | Manifest, dotfiles owner, or manual steps |
+| Application data | browser profiles, note stores, Steam library and saves | Select based on value | Restore from backup, re-login, or re-download where practical |
+| Re-downloadable artifacts | model caches, Docker/Incus images, package caches, old kernels, snap revisions | Do not back up unless cheap | Re-download or rebuild from declared intent |
+| Host state | `/etc` customizations, package lists, systemd units, firewall rules | Audit before backup | Recreate from manifest and typed actions |
+
 ## Layer 0 — Firmware, Boot, Disk, and Recovery
 
 | Capability | Ubuntu 26.04 / Debian | Fedora | Arch | NixOS |
