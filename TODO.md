@@ -2,10 +2,10 @@
 
 ## Next
 
-* [ ] Review `prompts/features/04-intent-configuration-tool.md` and ratify its requirements.
-* [ ] Review `documents/09-open-questions.md` and decide or accept the proposed defaults for OQ-01 through OQ-23 and HQ-01 through HQ-06.
-* [ ] Confirm the C++17 implementation plan in `documents/08-cpp-implementation-plan.md`, including the M1.5 vertical slice and feature requirements `R020`-`R030`, and the first milestone task scope.
-* [ ] Protect the laptop and data first: add encrypted backup/restore, then decide disk encryption and snapshot strategy.
+* [ ] Start the first rebuild gate before M0: add encrypted backup and restore, decide disk encryption and snapshot strategy, and test a restore.
+* [ ] Review `prompts/features/04-intent-configuration-tool.md`, including requirements `R001` through `R033`, and ratify its requirements before M0.
+* [ ] Review `documents/09-open-questions.md` and decide or accept the proposed defaults for OQ-01 through OQ-23 and HQ-01 through HQ-06 before M0.
+* [ ] Confirm the C++17 implementation plan in `documents/08-cpp-implementation-plan.md`, including the M1.5 vertical slice and feature requirements `R020`-`R033`, and the first milestone task scope before M0.
 * [ ] Execute the low-risk cleanup list after review: disabled snap revisions, stale Docker images, old AppImages, duplicate CUPS, unused PulseAudio, and residual-config packages.
 * [ ] Review `documents/02-deducing-intent.md` with the owner and confirm or correct the intent confidence ratings.
 * [ ] Choose the target distribution and the primary packaging/container policy for the rebuild.

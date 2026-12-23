@@ -37,6 +37,9 @@ The tool decouples approved intent from any single distribution and must run wit
 - `INTENT-CONFIG-R028` — Privileged apply must not self-escalate; service actions must declare system or user scope, and user-scope actions must run as the invoking user in that user's session or fail closed before mutation; under `sudo` the secrets file must be owned by the invoking user with mode `0600`, and a direct root invocation must use a regular root-owned `0600` file at the default or an explicit path.
 - `INTENT-CONFIG-R029` — JSON parsing and manifest validation must enforce explicit input-size, nesting, duplicate-key, and number limits, ship canonical JSON and checksum test vectors, and refuse unknown or incompatible manifest schema, intent catalog, provider catalog pin, or tool compatibility versions.
 - `INTENT-CONFIG-R030` — The current-host discovery verification must be a declared live-state check outside `make test`, while `make test` uses only sanitized fixtures and shims and never reads the real host.
+- `INTENT-CONFIG-R031` — Discovery proposals and plan and apply provenance must record the discovery rule-catalog version and the identifiers of rules that fired.
+- `INTENT-CONFIG-R032` — Offline bundle templates must be checksum-verified and may populate only manifest-declared file-template actions within allowed roots; a bundle must not introduce actions or paths outside the approved manifest.
+- `INTENT-CONFIG-R033` — Static host fixtures must be synthetic or derived from sanitized inputs under `dataflow.in/`; live-state discovery must write raw evidence outside the repository and emit only sanitized output to an explicit path.
 
 ## Behavior
 

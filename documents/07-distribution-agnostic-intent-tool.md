@@ -51,7 +51,7 @@ A single static binary with subcommands:
 
 Design constraints for the binary:
 
-- Discovery, plan, check, export, and diff run unprivileged and need no daemon.
+- Discovery, validate, plan, check, export, and diff run unprivileged and need no daemon; they never mutate system state and write only explicitly requested output files.
 - Apply is the only privileged command and must require explicit confirmation unless `--yes` is given in unattended provisioning.
 - Apply never escalates privileges itself; a privileged apply is invoked through `sudo` or as root.
 - Service actions declare system or user scope; user services run as the invoking user with that user's `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` through `systemctl --user`, and report unsupported or manual before mutation when the user session cannot be reached safely.
@@ -70,6 +70,7 @@ A sketch:
 ```yaml
 schema: intent/v0
 catalog: intent-catalog/v1
+rule_catalog: intent-rules/v1
 host: personal-laptop
 approved_on: 2026-12-23
 intents:
@@ -149,6 +150,8 @@ Key properties:
     - Mitigation: versioned embedded catalog, no silent substitution, explicit override, and recorded catalog version in provenance.
 - Threat: a file-template action escapes its target through traversal or a symlink.
     - Mitigation: declared allowed roots, canonical path resolution, symlink-escape refusal, explicit owner and mode, and sensitive-path refusal unless explicitly permitted.
+- Threat: offline bundle templates introduce paths or actions outside the approved manifest.
+    - Mitigation: verify every template checksum, bind bundle templates only to manifest-declared file-template actions within allowed roots, and refuse any bundle that adds actions or paths.
 - Threat: secret values leak through output, arguments, environment, logs, or undo state.
     - Mitigation: separate secrets file, no `argv` or environment exposure, redaction tests, protected temp files, and no values in reports or undo records.
 - Threat: network or upstream package sources are untrusted.
@@ -162,6 +165,7 @@ Discovery must deduce intent, not merely snapshot packages.
 
 - Collect evidence in categories: hardware, OS, package managers, installed packages, desktop entries, services/timers, listening sockets, mounts, printers, input methods, shell/editor config, containers/VMs, local AI services, project/tool markers.
 - Map evidence to candidate intents using the project's intent model and a versioned rule catalog.
+- Each discovery proposal records the discovery rule-catalog version and the identifier of every rule that fired, so the proposal can be reproduced and reviewed later.
 - Attach confidence and evidence for every candidate: e.g., `llama.service` + model cache + AI editors -> local-AI intent (high confidence).
 - Mark residue separately: stale configs, duplicate package families, old cache dirs, stopped containers, unused repos. Do not promote residue to intent.
 - Ask the human to confirm, edit, or reject each candidate; allow "unknown/keep for later" rather than forcing a binary decision.
@@ -207,14 +211,14 @@ Do not start at Level 3: it multiplies distro-specific work before the core mani
 ## Backup and Transport
 
 - Small and Git-friendly: `intent.json` plus checksum, versioned in a repository or copied to a USB stick; detached signature verification is deferred beyond v0 per OQ-06.
-- Offline bundle: `intent-bundle/v1` is a JSON manifest with schema version, creation date, manifest checksum, optional template path and checksum entries, optional package cache reference and checksum, and a transport note; large model/Steam/project data stays in the normal backup tool, the secrets file is never a bundle member, external encryption wraps the transport container, and the schema embeds no keys or encrypted payload.
+- Offline bundle: `intent-bundle/v1` is a JSON manifest with schema version, creation date, manifest checksum, optional template path and checksum entries, optional package cache reference and checksum, and a transport note; bundle templates are checksum-verified and bound only to manifest-declared file-template actions within allowed roots, and the bundle cannot add actions or paths. Large model/Steam/project data stays in the normal backup tool, the secrets file is never a bundle member, external encryption wraps the transport container, and the schema embeds no keys or encrypted payload.
 - Secrets: export IDs only; the user saves a separate `intent-secrets.json` plaintext file with mode `0600` outside the repository and transports it by USB or another trusted medium. The tool never encrypts that file; never put its values in the manifest or repository. See `documents/10-secret-preservation-plan.md`.
 - Restore behavior: verify schema version, checksum, target distro, and policy before planning; refuse unknown schema or mismatched constraints; optional detached signature verification is deferred beyond v0 per OQ-06.
-- Provenance: record tool version, intent catalog version, provider catalog version, distro release, and check results with each apply; keep history so the intent evolves safely.
+- Provenance: record tool version, intent catalog version, discovery rule-catalog version, provider catalog version, distro release, and check results with each apply; keep history so the intent evolves safely.
 
 ## Safety and Failure Model
 
-- Read-only by default: discover, plan, check, diff, export require no root and make no changes.
+- Read-only by default: discover, validate, plan, check, diff, and export require no root and make no system changes; output files are written only when explicitly requested.
 - Apply requires confirmation; in unattended installs require an approved manifest with a verified trust anchor and `--yes`.
 - Before the first mutation, apply performs a full preflight: manifest trust anchor, schema, policy constraints, required secrets, provider support, typed-action targets and path policy, disk space, package-manager locks, metadata freshness, and network or offline mode.
 - Any preflight failure stops with zero mutations and a nonzero exit status.

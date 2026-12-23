@@ -66,7 +66,7 @@ When an item is decided, update this document and write the outcome record under
 ### OQ-10 — Residue classification and rule governance
 
 - Question: how are residue rules versioned and reviewed so discovery does not copy accidents as intent?
-- Proposed default: versioned `intent_rules.json` with explicit evidence patterns and tests; residue never auto-approves; new rules ship with fixtures.
+- Proposed default: versioned `intent_rules.json` with explicit evidence patterns and tests; residue never auto-approves; new rules ship with fixtures; discovery proposals record the rule-catalog version and fired-rule identifiers.
 - Impact: discovery accuracy and maintenance.
 
 ### OQ-11 — Manifest format and migration

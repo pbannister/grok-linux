@@ -10,7 +10,7 @@ This plan turns `documents/07-distribution-agnostic-intent-tool.md` into a C++17
 - Runtime dependencies: C++ standard library, Linux `/proc` and `/sys`, `/etc/os-release`, XDG paths, native package-manager commands, and systemd commands where present.
 - Build dependencies: CMake, a C++17 compiler, Ninja or Make, and `clang-format`; no third-party runtime libraries.
 - No YAML, libcurl, libsystemd, or external JSON library in v0; use an internal JSON parser/writer and embedded provider catalog.
-- Read-only commands (`discover`, `validate`, `plan`, `check`, `diff`, `export`) run unprivileged and never mutate the host.
+- Read-only commands (`discover`, `validate`, `plan`, `check`, `diff`, `export`) run unprivileged and never mutate system state; commands that write output write only explicitly requested files.
 - `apply` is privileged and mutates only through typed actions and native tools.
 - Configuration intent is portable; distribution-specific rendering belongs in adapters and provider definitions.
 - Secrets remain references in the manifest; values live in a separate plaintext `intent-secrets.json` file outside Git, transported by the user and never encrypted by the tool (`documents/10-secret-preservation-plan.md`).
@@ -129,7 +129,7 @@ sources/
 ## Manifest and Checks
 
 - `intent/v0` is JSON. Write a small, well-tested internal JSON parser/writer with strict duplicate-key, nesting, number, and input-size limits, and ship canonical serializer and checksum test vectors.
-- The model has: schema version, catalog namespace and version, host label, approved date, intents, abilities, provider hints, constraints, attestations, secret references, data backup references, and checks.
+- The model has: schema version, catalog namespace and version, discovery rule-catalog version, host label, approved date, intents, abilities, provider hints, constraints, attestations, secret references, data backup references, and checks.
 - Stable catalog IDs: namespaced slug IDs for intents and abilities (for example `development-workstation` and `parametric-cad`); host-local `INTENT-*` labels are optional aliases only.
 - The manifest records the catalog namespace and version; validation refuses an unknown or incompatible catalog version and reports a migration path instead of guessing.
 - Version compatibility checks manifest schema, intent catalog namespace and version, and any manifest-pinned provider catalog version; `sources/data/intent_catalog.json` owns the intent catalog namespace and version and `sources/data/provider_catalog.json` owns the provider catalog version; plan and apply provenance record tool version, intent catalog version, provider catalog version, distro release, and check results, and unknown or incompatible versions fail with exit 2 and a migration hint.
@@ -160,6 +160,7 @@ sources/
 - Probes never read browser history, shell history, browser profiles, secret files, document contents, process argument lists, or arbitrary files by default.
 - Usage evidence probes for install dates, file access or modification times, recent project markers, service or timer activity, printer job history, and preset or model access are opt-in, report aggregate or redacted observations, and remain separate from installed-state evidence.
 - Discovery, proposals, manifests, reports, and logs are sanitized before writing or display: replace home paths with `~`, and omit usernames, hostnames, private network addresses, MAC addresses, process arguments, environment values, and secret-like values; raw evidence stays local and outside Git.
+- `intent_catalog.json` owns the intent catalog namespace and version and `sources/data/provider_catalog.json` owns the provider catalog version; discovery proposals record the `intent_rules.json` rule-catalog version and fired-rule identifiers, the approved manifest retains that rule-catalog version as provenance, and plan and apply reports record it with tool, intent catalog, provider catalog, and distro versions.
 - Discovery maps evidence to candidate intents with confidence and references to the rule that fired.
 - Residue candidates are reported separately and never auto-approved.
 - `intent discover` writes a proposal to stdout or a named file; it never writes a manifest in place.
@@ -220,7 +221,7 @@ sources/
 - Implement `core/` model, schema, manifest read/write, canonical checksum, and `intent validate`.
 - Add round-trip, malformed JSON, duplicate-key, missing-field, unknown-schema, unknown-catalog, incompatible-catalog, unbacked-constraint, and attestation schema/lifecycle tests.
 - Add canonical JSON and checksum test vectors and a version-compatibility test matrix.
-- Create `dataflow.in/intent-v0-example.json` as a fixture derived from the host intent model.
+- Create `dataflow.in/intent-v0-example.json` as a fixture derived from the host intent model using portable catalog slug IDs with `INTENT-*` aliases and a sample attestation, so validation, checksum, and lifecycle tests exercise the full schema.
 - Exit criteria: validate accepts the example and rejects malformed fixtures with exit 2, including unknown or incompatible versions and unenforceable required constraints.
 
 ### M1.5 — Manifest-to-check vertical slice
@@ -232,10 +233,10 @@ sources/
 
 ### M2 — Read-only discovery
 
-- Implement `discover/` probes and versioned rule catalog; add fixture host trees for Ubuntu, Fedora, and a minimal system, including desktop-entry, user-service, printer, and hardware fixtures.
+- Implement `discover/` probes and versioned rule catalog; add fixture host trees for Ubuntu, Fedora, and a minimal system, including desktop-entry, user-service, printer, and hardware fixtures. Static fixtures live under `dataflow.in/` or are generated synthetically from test data, never copied from raw host output.
 - `intent discover` emits proposed intents, evidence, confidence, and residue candidates without touching the host; it sanitizes output before writing and keeps raw evidence local and outside Git.
-- Add tests for privacy exclusions, opt-in usage evidence, output sanitization, hardware and desktop probes, missing tools, and rule matching.
-- Run a separate current-host discovery check declared with prerequisites and kept outside `make test` in an explicit live-state runner; its raw output stays outside Git.
+- Add tests for privacy exclusions, opt-in usage evidence, output sanitization, hardware and desktop probes, missing tools, rule matching, and rule-catalog version and fired-rule provenance.
+- Run a separate current-host discovery check declared with prerequisites and kept outside `make test` in an explicit live-state runner; it writes raw evidence outside the repository and writes only a sanitized proposal to an explicit output path.
 - Exit criteria: `make test` passes against sanitized fixtures with no host reads; the live-state current-host check produces reviewable redacted proposals and no files are changed.
 
 ### M3 — Provider catalog and planner
@@ -258,10 +259,10 @@ sources/
 ### M5 — Approval, export, and backup workflow
 
 - Add manifest canonicalization test vectors, checksum verification, secret-reference validation, and `intent diff`; detached signature verification with an external `gpg`/`minisign` helper is deferred beyond v0 per OQ-06.
-- Add the `intent-bundle/v1` offline bundle manifest format with schema version, creation date, manifest checksum, optional template path and checksum entries, optional package cache reference and checksum, and a transport note; secrets are never included, and bundle encryption is an external wrapper with no keys embedded in the schema.
+- Add the `intent-bundle/v1` offline bundle manifest format with schema version, creation date, manifest checksum, optional template path and checksum entries, optional package cache reference and checksum, and a transport note; secrets are never included, bundle templates are checksum-verified and bound only to manifest-declared file-template actions within allowed roots, and bundle encryption is an external wrapper with no keys embedded in the schema.
 - Add repository hygiene tests for ignored secret filenames, trackable secret-file detection, and sanitized export output; keep the publish leak gate clean.
 - Refine review workflow text output; add `intent review` only if editing a proposal file proves insufficient.
-- Exit criteria: export and import round-trip; tampered manifest/checksum is refused; secrets and raw personal paths never appear in output; secret-file permission or schema failures exit nonzero; sanitized manifests and reports pass the leak gate.
+- Exit criteria: export and import round-trip; tampered manifest/checksum is refused; secrets and raw personal paths never appear in output; secret-file permission or schema failures exit nonzero; sanitized manifests and reports pass the leak gate; bundle template checksum or path-policy violations are refused.
 
 ### M6 — Minimal-dependency bootstrap and early install
 
@@ -292,6 +293,7 @@ sources/
 - Place portable tool tests in the reserved bands: `tests/10-19` for parsers, manifest, schema, and checksum; `tests/20-29` for catalog and provider resolution; `tests/30-49` for probe and action formats; `tests/60-79` for CLI and integration.
 - Keep live-state scripts in an explicit runner outside the `tests/*.sh` glob, under the `50-59` band, so `make test` never invokes them.
 - Fixture tests use fake host roots and shim executables; never read the real host in `make test`.
+- Static host fixtures are synthetic or derived from sanitized inputs under `dataflow.in/`; raw host snapshots never enter the repository.
 - Shell/CLI tests run the built binary in `tests.out/<test-name>/` with sandboxed `HOME` and XDG paths.
 - Live-state tests (container/VM boots, package installs, and the M2 current-host discovery run) are separate and declare prerequisites; they are never part of `make test`.
 - Regression tests accompany every behavioral bug fix.
