@@ -132,7 +132,8 @@ Key properties:
 - Checks are declarative evidence (built-in probe types plus parameters), not arbitrary shell snippets; a free-form command check requires an explicit policy opt-in.
 - Constraints capture policy: native-first, open-source, version floors, disk limits, privacy, offline, encryption, backup.
 - Every required constraint is enforceable: it maps to a typed probe or to an explicit owner attestation in the manifest `attestations` list with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`; a required constraint with neither fails validation or blocks planning.
-- Attestations default to 90 days from their date when no explicit expiry is supplied; check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired, and renewal records a new date and expiry with `renewed_from` pointing to the prior attestation `id`.
+- Attestations use ISO dates: `expires` is optional and defaults to `date + 90 days`; when present it must be after `date` and in the future. Only one attestation per constraint is active; renewal records a new date and expiry with `renewed_from` pointing to the prior `id`, supersedes the prior entry, and a superseded entry is ignored rather than failed.
+- Attestation check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired; a required attestation in the 14-day WARN window still permits planning and apply with a visible warning, while a missing or expired attestation blocks them.
 - Version compatibility: the manifest records manifest schema version and intent catalog version; the tool records tool version and provider catalog version in plan and apply provenance, and validation refuses an unknown schema, an incompatible intent catalog, or a manifest-pinned provider catalog version the binary cannot satisfy.
 - Secrets are IDs with purpose and required flags; values live in a separate plaintext secrets file outside Git and are never serialized into the manifest.
 - Data backups are separate references; the tool does not become a backup product.
@@ -231,6 +232,7 @@ Do not start at Level 3: it multiplies distro-specific work before the core mani
 - Never pipe remote scripts to a shell; verify downloads; install only from configured signed repos or checksummed artifacts.
 - Fail closed on policy violations: missing encryption/backup, missing required secret, insecure secrets-file permissions, unknown provider, or distro version outside support.
 - Required constraints fail closed: a typed probe must PASS or an unexpired owner attestation must exist; a missing, failed, or expired constraint check blocks planning and apply.
+- A required attestation in its 14-day WARN window still permits planning and apply with a visible renewal warning; an expired or missing required attestation blocks both.
 - An unmet required installer-owned constraint such as encryption or backup is a policy refusal: `intent plan` and `intent apply` report it as a manual prerequisite gap and exit 1 before mutation; exit 3 remains for an unsupported provider or ability.
 - Secret values are loaded only from the explicit plaintext secrets file, never passed in `argv` or child environment, never written to logs or reports, and only written to typed protected output files.
 - Under `sudo`, the secrets file must be a regular file owned by the invoking user with mode `0600`; a direct root invocation requires the default or explicit `--secrets-file` path to be a regular root-owned file with mode `0600`.

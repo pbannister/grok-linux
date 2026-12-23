@@ -137,7 +137,8 @@ sources/
 - Version compatibility checks manifest schema, intent catalog namespace and version, and any manifest-pinned provider catalog version; `sources/data/intent_catalog.json` owns the intent catalog namespace and version and `sources/data/provider_catalog.json` owns the provider catalog version; plan and apply provenance record tool version, intent catalog version, provider catalog version, distro release, and check results, and unknown or incompatible versions fail with exit 2 and a migration hint.
 - Provider hints are advisory; constraints (native-first, open-source, version floor, offline, no-snap) and provider metadata determine selection.
 - Every required constraint maps to a typed probe or to an explicit owner attestation in the manifest `attestations` list with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`; validation rejects an unbacked constraint, and check fails when a probe fails or an attestation is missing or expired.
-- Attestations use ISO dates and require explicit future expiry; when expiry is omitted the default is 90 days from `date`, check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired, and renewal records a new date and expiry with `renewed_from` pointing to the prior attestation `id`.
+- Attestations use ISO dates: `expires` is optional and defaults to `date + 90 days`; when present it must be after `date` and in the future. Only one attestation per constraint is active; renewal records a new date and expiry with `renewed_from` pointing to the prior `id`, supersedes the prior entry, and a superseded entry is ignored rather than failed.
+- Attestation check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired; a required attestation in the 14-day WARN window still permits planning and apply with a visible warning, while a missing or expired attestation blocks both.
 - Checks are typed probes, not shell strings:
     - `binary-present` / `binary-version-at-least`
     - `package-installed`
@@ -202,7 +203,7 @@ sources/
 
 - Human-readable output by default; `--json` outputs stable schema-tagged JSON for automation.
 - JSON reports and logs use sanitized evidence and never include raw home paths, usernames, hostnames, private addresses, MAC addresses, process arguments, environment values, or secret values.
-- Exit 0: success (all required checks PASS; WARN allowed only when no required check fails and any required constraint probe or attestation is unexpired).
+- Exit 0: success (all required checks PASS; WARN allowed when no required check fails and any required constraint probe or attestation is unexpired, including required attestations in the 14-day WARN window).
 - Exit 1: verification/check failure, policy refusal, or unmet required installer-owned constraint reported as a manual prerequisite gap before mutation.
 - Exit 2: usage, schema, or malformed manifest.
 - Exit 3: unsupported provider or ability on this distribution.
@@ -257,7 +258,7 @@ sources/
 - Add `intent secrets template`, `secrets check`, and `secrets set` with mode `0600` enforcement, atomic writes, no-value-output tests, and refusal of group/other-readable files.
 - Add a privilege and ownership test matrix: portable unit tests inject ownership and UID metadata with ordinary fixture files; real root and `sudo` ownership and mode checks belong to a declared live-state test kept outside `make test`.
 - Add container/VM live-state tests kept outside `make test`; `make test` uses shims and never mutates the host.
-- Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, preflight refusal and file-template path or conflict violations leave zero mutations, a changed plan digest is refused, `--resume` continues a simulated partial apply, expired attestations and failed required probes exit nonzero, attestation PASS/WARN/FAIL and renewal lifecycle tests pass, and no test prints or stores a real secret.
+- Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, preflight refusal and file-template path or conflict violations leave zero mutations, a changed plan digest is refused, `--resume` continues a simulated partial apply, expired attestations and failed required probes exit nonzero, attestation default-expiry, invalid-expiry, renewal-supersession, PASS/WARN/FAIL, and WARN-permits-apply tests pass, and no test prints or stores a real secret.
 
 ### M5 — Approval, export, and backup workflow
 

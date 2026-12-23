@@ -140,7 +140,8 @@ When an item is decided, update this document and write the outcome record under
 
 - Question: how are constraints such as encryption and backup enforced when no reliable typed probe exists?
 - Proposed default: required constraints map to a typed probe when one exists, such as `block-device-encrypted`; otherwise they require an explicit owner attestation in the manifest `attestations` list with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`.
-- Proposed default: attestations default to 90 days from `date` when expiry is omitted, reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired, and renewal records a new date and expiry with `renewed_from` pointing to the prior `id`.
+- Proposed default: attestations use ISO dates; `expires` is optional and defaults to `date + 90 days`, and when present must be after `date` and in the future.
+- Proposed default: only one attestation per constraint is active; renewal records a new date and expiry with `renewed_from` pointing to the prior `id` and supersedes the prior entry, which is ignored rather than failed; check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired, and a required attestation in the WARN window still permits planning and apply with a visible warning.
 - Proposed default: an unmet required installer-owned constraint such as encryption or backup is a policy refusal with exit 1 and a manual prerequisite gap before mutation, while exit 3 remains for an unsupported provider or ability.
 - Impact: schema, check types, apply refusal, and host verification.
 
