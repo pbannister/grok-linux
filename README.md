@@ -9,13 +9,14 @@ Some installed components are unneeded, some capabilities are missing, and some 
 ## Status
 
 Initial inventory and intent analysis complete (verified 2026-12-23).
-The project has five documents:
+The project has six documents:
 
 - [`documents/01-host-configuration-inventory.md`](documents/01-host-configuration-inventory.md) — observed hardware, OS, packages, services, and application inventory.
 - [`documents/02-deducing-intent.md`](documents/02-deducing-intent.md) — inferred intents, confidence, and what the host is not.
 - [`documents/03-component-fit-inventory.md`](documents/03-component-fit-inventory.md) — how well components meet intent, cleanup candidates, and alternatives.
 - [`documents/04-rebuild-capability-map.md`](documents/04-rebuild-capability-map.md) — a distribution-portable capability map and acceptance checklist.
 - [`documents/05-adjacent-intents-and-additions.md`](documents/05-adjacent-intents-and-additions.md) — useful additions and adjacent intents.
+- [`documents/06-intent-configuration-practices.md`](documents/06-intent-configuration-practices.md) — existing practices and research for intent-based host configuration.
 
 ## Project Structure
 

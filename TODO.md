@@ -7,6 +7,7 @@
 * [ ] Protect the laptop and data first: add encrypted backup/restore, then decide disk encryption and snapshot strategy.
 * [ ] Execute the low-risk cleanup list after review: disabled snap revisions, stale Docker images, old AppImages, duplicate CUPS, unused PulseAudio, and residual-config packages.
 * [ ] Pick one or two adjacent intents from `documents/05-adjacent-intents-and-additions.md` and run one small experiment each before expanding the stack.
+* [ ] Run the two candidate configuration experiments from `documents/06-intent-configuration-practices.md`: Home Manager/NixOS VM and Bluefin DX/bootc VM, against the same acceptance checks.
 
 ## Open Questions
 
