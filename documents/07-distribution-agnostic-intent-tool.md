@@ -2,6 +2,7 @@
 
 Design note verified 2026-12-23.
 It turns the project's intent model into a proposed standalone tool that can discover, export, and reapply configuration intent across Linux distributions.
+The implementation language is C++17; the module layout, build, and milestones are in `documents/08-cpp-implementation-plan.md`, and the consolidated open questions are in `documents/09-open-questions.md`.
 
 ## Thesis
 
@@ -38,13 +39,14 @@ The boundary matters:
 
 A single static binary with subcommands:
 
-- `intent discover [--interactive] [--format yaml|json] [--output FILE]` — read-only host probe, proposes intents with evidence, confidence, and residue candidates; writes nothing until confirmed.
+- `intent discover [--interactive] [--format text|json] [--output FILE]` — read-only host probe, proposes intents with evidence, confidence, and residue candidates; writes nothing until confirmed.
 - `intent review` — optional text/TUI review of proposed intents; accept, reject, merge, add constraints, add provider preferences.
 - `intent export [--output FILE] [--git] [--offline-bundle FILE]` — writes the approved manifest; optional checksum/signature and encrypted offline bundle references.
 - `intent plan [--manifest FILE] [--distro auto] [--root PATH] [--json]` — resolves providers, detects conflicts, shows already-satisfied abilities, gaps, and manual steps; never mutates.
 - `intent apply [--manifest FILE] [--yes] [--dry-run] [--root PATH] [--offline-bundle FILE]` — executes the plan idempotently, delegates to distro package manager and native config tools, supports rollback/snapshot hooks.
 - `intent check [--manifest FILE] [--json]` — runs acceptance probes and reports PASS/WARN/FAIL against intents.
 - `intent diff [--manifest FILE]` — compares live host state with approved intent and reports drift or unrecorded change.
+- `intent validate [--manifest FILE]` — validates manifest syntax, schema version, IDs, constraints, and check references without touching the host.
 
 Design constraints for the binary:
 
@@ -57,7 +59,9 @@ Design constraints for the binary:
 
 ## Manifest Shape
 
-The manifest is intentionally small and declarative. A sketch:
+The manifest is intentionally small and declarative.
+The v0 wire format is JSON so the C++ tool needs no YAML library; the sketch below is shown as YAML for readability only.
+A sketch:
 
 ```yaml
 schema: intent/v0
@@ -102,7 +106,7 @@ Key properties:
 
 - Stable intent and ability IDs; prose descriptions and evidence live beside them.
 - Abilities are requirements; providers are suggestions, not the contract.
-- Checks are executable evidence, not prose acceptance.
+- Checks are declarative evidence (built-in probe types plus parameters), not arbitrary shell snippets; a free-form command check requires an explicit policy opt-in.
 - Constraints capture policy: native-first, open-source, version floors, disk limits, privacy, offline, encryption, backup.
 - Secrets are references with backend types; values are never serialized.
 - Data backups are separate references; the tool does not become a backup product.
@@ -117,7 +121,7 @@ Discovery must deduce intent, not merely snapshot packages.
 - Mark residue separately: stale configs, duplicate package families, old cache dirs, stopped containers, unused repos. Do not promote residue to intent.
 - Ask the human to confirm, edit, or reject each candidate; allow "unknown/keep for later" rather than forcing a binary decision.
 - Privacy: never read browser history, shell history, browser profiles, key material, document contents, environment variables, or personal files by default. Offer opt-in probes only with clear labels.
-- Output is reviewable text/YAML; confirmation is the approval gate.
+- Output is reviewable text/JSON; confirmation is the approval gate.
 
 The discoverer can start as a curated rule set over the existing probe set, then grow with user-contributed rules and distribution adapters.
 
@@ -139,7 +143,7 @@ The key abstraction is a provider graph over abilities.
 ## Minimal-Dependency Bootstrap and Early Installation
 
 A fresh minimal Linux install may have no Python, Node, curl, jq, or desktop tooling.
-A static binary is the pragmatic answer (Go or Rust with embedded assets and a compiled YAML/JSON parser).
+A static binary is the pragmatic answer: C++17 with embedded assets and an internal JSON parser (see `documents/08-cpp-implementation-plan.md`).
 
 Recommended bootstrapping levels:
 
@@ -153,7 +157,7 @@ Do not start at Level 3: it multiplies distro-specific work before the core mani
 
 ## Backup and Transport
 
-- Small and Git-friendly: `intent.yaml` plus optional checksum/signature, versioned in a repository or copied to a USB stick.
+- Small and Git-friendly: `intent.json` plus optional checksum/signature, versioned in a repository or copied to a USB stick.
 - Offline bundle: manifest + optional dotfiles/templates + optional package payload/cache references, checksummed and optionally encrypted; large model/Steam/project data stays in the normal backup tool.
 - Secrets: export references only; restore requires unlocking the user's chosen backend. Never put a plaintext token, private key, or recovery phrase in the manifest or repository.
 - Restore behavior: verify schema version, checksum/signature, target distro, and policy before planning; refuse unknown schema or mismatched constraints.
@@ -180,21 +184,7 @@ Do not start at Level 3: it multiplies distro-specific work before the core mani
 - **PackageKit / native package managers:** provider execution; never bypass them or invent a competing package database.
 - **Image-based systems (bootc, Silverblue, MicroOS, Aeon, Bluefin, Aurora):** complementary, not competitors; a constrained target image can still consume the same intent manifest.
 
-## Suggested Phasing
+## Implementation Plan and Open Questions
 
-1. **Manifest and checks first:** formalize `intent/v0` schema, convert this project's intent documents into one approved manifest, and write portable acceptance checks as shell probes.
-2. **Discovery prototype:** read-only probe + rule-based intent candidates + review output on the current host; test confirmation with real residue.
-3. **Planner with two distro adapters:** Ubuntu/Debian and Fedora provider catalog; dry-run planning against hosts or VM fixtures.
-4. **Apply MVP:** native packages + file templates + services + Flatpak optional; rollback notes and idempotence tests.
-5. **Offline/early install:** static binary bootstrap, checksum verification, `--root` mode experiment; validate on a clean VM.
-6. **Provider catalog growth:** Arch/openSUSE, Nix/Home Manager/chezmoi optional backends, and CI image tests.
-7. **Drift checks:** read-only `intent check` timer and exportable report.
-
-## Open Questions
-
-- What is the smallest manifest schema that still expresses "equivalent ability" without becoming a general programming language?
-- Which checks are executable for GUI/desktop abilities without coupling to a specific desktop environment?
-- How should provider preferences be overridden per distro without turning the manifest into a package list?
-- Should the tool own dotfiles directly, delegate to chezmoi/Home Manager, or support both?
-- Where does the trust anchor live for offline USB bootstrap: checksum printed in manifest, signed release, or both?
-- How much rollback can be promised when native package managers differ?
+The concrete C++ module layout, build, verification strategy, and milestones are in `documents/08-cpp-implementation-plan.md`.
+The consolidated open-questions list is in `documents/09-open-questions.md`.

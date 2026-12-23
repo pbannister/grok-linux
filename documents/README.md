@@ -21,5 +21,7 @@ Do not rename or duplicate one without an explicit task.
 - `05-adjacent-intents-and-additions.md` — useful additions and adjacent intents the present setup nearly serves.
 - `06-intent-configuration-practices.md` — existing practices and research for intent-based host configuration (verified 2026-12-23).
 - `07-distribution-agnostic-intent-tool.md` — design note for a standalone distribution-agnostic intent discovery and configuration tool.
+- `08-cpp-implementation-plan.md` — C++17 implementation plan, source layout, milestones, and test strategy.
+- `09-open-questions.md` — consolidated tool and host intent open questions with proposed defaults.
 
 When you add a document, add it here.

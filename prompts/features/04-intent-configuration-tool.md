@@ -1,0 +1,36 @@
+# Feature: Intent Configuration Tool
+
+## Purpose
+
+Provide a standalone C++ tool that discovers the intent behind an existing Linux host, lets the owner confirm that intent, exports a portable manifest, and plans, applies, and verifies an equivalent set of abilities on another Linux distribution.
+The tool decouples approved intent from any single distribution and must run with minimal dependencies during early installation.
+
+## Requirements
+
+- `INTENT-CONFIG-R001` — Discovery must be read-only, must never mutate the host, and must propose candidate intents with supporting evidence, confidence, and separately identified residue candidates.
+- `INTENT-CONFIG-R002` — A proposed intent must not become an approved manifest without explicit human confirmation or edit-and-validate approval.
+- `INTENT-CONFIG-R003` — Discovery must not read browser history, shell history, browser profiles, document contents, environment value dumps, secret files, or private key material by default.
+- `INTENT-CONFIG-R004` — The approved manifest must be a small, versioned, declarative JSON document (`intent/v0`) with stable intent and ability identifiers, provider hints, constraints, acceptance checks, and secret and data backup references only.
+- `INTENT-CONFIG-R005` — Acceptance checks must be typed declarative probes; arbitrary shell snippets must not be interpreted by default, and any command probe must require an explicit policy opt-in with an argv array and timeout.
+- `INTENT-CONFIG-R006` — Planning must be read-only, must resolve abilities to distribution-specific providers without silent substitution, and must report already satisfied abilities, conflicts, gaps, and manual steps.
+- `INTENT-CONFIG-R007` — Applying must require explicit confirmation or an unattended `--yes` flag, support `--dry-run`, be idempotent for the supported actions, and delegate package, service, and configuration changes to the native tools of the target distribution.
+- `INTENT-CONFIG-R008` — Applying must use only typed actions, must never run arbitrary shell actions, must record an undo report before mutation, and must fail closed on policy violations or unsupported providers.
+- `INTENT-CONFIG-R009` — `intent check` and `intent diff` must run acceptance probes and report PASS, WARN, FAIL, or UNKNOWN evidence per ability, returning a nonzero exit status on required-check failure or refusal.
+- `INTENT-CONFIG-R010` — Export and import must round-trip the approved manifest with canonical checksum verification, refuse tampered or unknown-schema input, and never serialize secret values.
+- `INTENT-CONFIG-R011` — The tool must be a single statically linked C++17 executable with no daemon and no runtime dependency on Python, Node, jq, curl, or a desktop environment; read-only commands must require no root privileges.
+- `INTENT-CONFIG-R012` — Distribution support must use explicit adapters and a versioned provider catalog; the first adapters must cover Debian/Ubuntu (`apt`) and Fedora (`dnf`) plus a `systemd` service adapter, with unsupported targets reported as gaps.
+- `INTENT-CONFIG-R013` — Every command must support non-interactive use and stable JSON output for automation, and no command may block on standard input unless interactive review is explicitly requested.
+- `INTENT-CONFIG-R014` — The project test suite must use fixtures, shims, and sandboxed paths, never mutate the live host, and keep disposable container or VM tests outside `make test` with declared prerequisites.
+- `INTENT-CONFIG-R015` — The tool must support export to a small Git-friendly manifest and an optional checksummed offline bundle reference without storing large data or secrets in the repository.
+
+## Behavior
+
+- Running discovery on a host produces a reviewable proposal of intents, evidence, confidence, and residue without changing any file.
+- Editing or approving the proposal produces a validated manifest that can be exported and checksummed.
+- Planning the manifest for a supported distribution produces a deterministic action plan and reports unsupported abilities instead of guessing.
+- Applying a plan changes only the planned typed actions, records undo information, and verifies the resulting abilities through acceptance checks.
+- Checking or diffing a host against the manifest reports drift and failures with evidence and stable exit codes.
+
+## Dependencies
+
+- None.

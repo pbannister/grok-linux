@@ -3,6 +3,7 @@
 ## Project-Specific Features (`prompts/features/`)
 
 - `01-site-build.md` — Site Build: generates `site.out/` from `site.in/`.
+- `04-intent-configuration-tool.md` — Intent Configuration Tool: C++ discovery, manifest, planning, apply, and verification tool.
 
 ## Shared Features (`common.in/prompts/features/`)
 

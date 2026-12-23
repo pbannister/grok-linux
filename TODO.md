@@ -2,23 +2,34 @@
 
 ## Next
 
-* [ ] Review `documents/02-deducing-intent.md` with the owner and confirm or correct the intent confidence ratings.
-* [ ] Choose the target distribution and the primary packaging/container policy for the rebuild.
+* [ ] Review `prompts/features/04-intent-configuration-tool.md` and ratify its requirements.
+* [ ] Review `documents/09-open-questions.md` and decide or accept the proposed defaults for OQ-01 through OQ-20 and HQ-01 through HQ-06.
+* [ ] Confirm the C++17 implementation plan in `documents/08-cpp-implementation-plan.md` and the first milestone task scope.
 * [ ] Protect the laptop and data first: add encrypted backup/restore, then decide disk encryption and snapshot strategy.
 * [ ] Execute the low-risk cleanup list after review: disabled snap revisions, stale Docker images, old AppImages, duplicate CUPS, unused PulseAudio, and residual-config packages.
+* [ ] Review `documents/02-deducing-intent.md` with the owner and confirm or correct the intent confidence ratings.
+* [ ] Choose the target distribution and the primary packaging/container policy for the rebuild.
 * [ ] Pick one or two adjacent intents from `documents/05-adjacent-intents-and-additions.md` and run one small experiment each before expanding the stack.
 * [ ] Run the two candidate configuration experiments from `documents/06-intent-configuration-practices.md`: Home Manager/NixOS VM and Bluefin DX/bootc VM, against the same acceptance checks.
-* [ ] Define the `intent/v0` manifest schema and convert the approved intent model into one portable manifest plus executable acceptance checks (see `documents/07-distribution-agnostic-intent-tool.md`).
-* [ ] Prototype the read-only discovery command on the current host and review candidate intents versus residue.
 
-## Open Questions
+## Tool Implementation
 
-* [ ] Is GNOME Calls and telephony a real intent or residual configuration? The Calls daemon is currently failed.
-* [ ] Is Nix intended as a future workflow or an experiment to remove?
-* [ ] Is the host ROCm stack required beyond Vulkan llama.cpp, or can `/opt/rocm` be dropped?
-* [ ] Is multilingual text input intended? IBus tables and CJK fonts are installed, but only a US keyboard layout is active.
-* [ ] Is Wine needed beyond Steam Proton for any standalone Windows application?
-* [ ] Is Open vSwitch and standalone LXC still used, or do Incus and libvirt cover the lab?
+Plan: `documents/08-cpp-implementation-plan.md`.
+Requirements: `prompts/features/04-intent-configuration-tool.md`.
+
+* [ ] M0 — C++ build skeleton: `.clang-format`, CMake, static build script, CLI help/version, JSON/file/process utilities, static binary check.
+* [ ] M1 — Manifest core: `intent/v0` model, schema validation, canonical checksum, `intent validate`, example fixture.
+* [ ] M2 — Read-only discovery: host/package/desktop/service probes, rule catalog, evidence/confidence/residue output, privacy tests.
+* [ ] M3 — Provider catalog and planner: embedded catalog, apt and dnf adapters, `intent plan --json`, fixture tests.
+* [ ] M4 — Apply and check MVP: typed actions, confirmation, dry-run, lock, undo report, `intent check`, disposable VM/container tests.
+* [ ] M5 — Approval and export workflow: canonical manifest, export/import checksum, secret references, offline bundle format, `intent diff`.
+* [ ] M6 — Minimal-dependency bootstrap: static release binary verification, USB bootstrap, `scripts/program-install.sh`, `--root` experiment.
+* [ ] M7 — Distribution breadth: Arch and openSUSE adapters, optional Flatpak/Nix/chezmoi backends, distro fixture sweep.
+* [ ] M8 — Drift checks and stabilization: read-only check timer example, failure hardening, schema freeze and support matrix.
+
+## Host Open Questions
+
+See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent questions on telephony, Nix, ROCm, multilingual input, Wine, and OVS/LXC.
 
 ## Recently Completed
 
@@ -29,3 +40,6 @@
 * [x] Write the distribution-portable rebuild capability map in `documents/04-rebuild-capability-map.md` (2026-12-23).
 * [x] Document useful additions and adjacent intents in `documents/05-adjacent-intents-and-additions.md` (2026-12-23).
 * [x] Replace project pages and extend live-state dashboard for the host summary (2026-12-23).
+* [x] Research intent-based host configuration practices in `documents/06-intent-configuration-practices.md` (2026-12-23).
+* [x] Design the distribution-agnostic intent configuration tool in `documents/07-distribution-agnostic-intent-tool.md` (2026-12-23).
+* [x] Add the C++ implementation plan in `documents/08-cpp-implementation-plan.md`, the consolidated open questions in `documents/09-open-questions.md`, and feature requirements in `prompts/features/04-intent-configuration-tool.md` (2026-12-23).

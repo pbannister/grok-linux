@@ -18,7 +18,7 @@ better.
 
 <ul>
   <li>Initial host inventory and intent analysis complete (verified 2026-12-23).</li>
-  <li>Seven documents describe the host, deduced intent, component fit, a distribution-portable rebuild map, adjacent intents, intent-based configuration practices, and a standalone tool design.</li>
+  <li>Nine documents describe the host, deduced intent, component fit, a distribution-portable rebuild map, adjacent intents, intent-based configuration practices, a standalone tool design, a C++ implementation plan, and open questions.</li>
   <li>Next: owner review of the intent model, target distribution choice, backup/encryption, and cleanup.</li>
 </ul>
 
@@ -32,6 +32,8 @@ better.
   <li><a href="documents-05-adjacent-intents-and-additions.html">Adjacent intents and additions</a></li>
   <li><a href="documents-06-intent-configuration-practices.html">Intent configuration practices</a></li>
   <li><a href="documents-07-distribution-agnostic-intent-tool.html">Distribution-agnostic intent tool design</a></li>
+  <li><a href="documents-08-cpp-implementation-plan.html">C++ implementation plan</a></li>
+  <li><a href="documents-09-open-questions.html">Open questions</a></li>
 </ul>
 
 <h2>Live state</h2>

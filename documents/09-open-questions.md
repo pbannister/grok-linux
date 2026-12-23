@@ -1,0 +1,164 @@
+# Open Questions
+
+Consolidated open questions for the distribution-agnostic intent tool and the host intent model, verified 2026-12-23.
+Each item has a proposed default so work can proceed if the human does not override it.
+
+## Tool Decisions
+
+### OQ-01 — Manifest expressiveness
+
+- Question: what is the smallest `intent/v0` schema that expresses "equivalent ability" without becoming a programming language?
+- Proposed default: abilities with stable IDs, provider hints, constraints, typed checks, and secret/data references only; no arbitrary scripting.
+- Impact: schema, discovery output, planner design.
+
+### OQ-02 — Exact versus equivalent providers
+
+- Question: when may the planner substitute a different provider than the one on the old host?
+- Proposed default: provider hints are advisory; exact providers require an explicit pin, while abilities may be satisfied by any allowed provider that passes the acceptance checks.
+- Impact: manifest fields, plan reporting, user trust.
+
+### OQ-03 — Scope boundary for base install, backup, secrets, and dotfiles
+
+- Question: how much does the tool own versus delegate?
+- Proposed default: delegate disk encryption/partitioning/boot to the installer, backups to restic/borg, secrets to a password manager/SOPS/age, and dotfiles to chezmoi/Home Manager unless a built-in minimal template layer is added later.
+- Impact: feature scope and minimal-dependency promise.
+
+### OQ-04 — GUI and desktop acceptance checks
+
+- Question: how should checks verify desktop abilities without coupling to GNOME, KDE, or a headless host?
+- Proposed default: prefer binary/version, package, file, service, port, and XDG entry probes; run optional desktop-session probes only when a session exists and report `UNKNOWN` or `WARN` otherwise.
+- Impact: check schema and provider acceptance quality.
+
+### OQ-05 — First supported distributions
+
+- Question: which distributions are required first, and what is the support policy?
+- Proposed default: Ubuntu/Debian (`apt`) and Fedora (`dnf`) first; Arch and openSUSE after the adapter contract and fixtures are stable.
+- Impact: adapter work, CI matrix, provider catalog content.
+
+### OQ-06 — Offline trust anchor and signing
+
+- Question: how is an offline USB manifest or binary trusted: checksum in manifest, signed release, signature on manifest, or both?
+- Proposed default: checksum the manifest and verify release binary checksum; add optional detached signature later with an external `gpg`/`minisign` helper rather than shipping a crypto stack in v0.
+- Impact: security model, offline workflow, minimal dependencies.
+
+### OQ-07 — Rollback guarantees
+
+- Question: what rollback promise is honest when apt, dnf, pacman, and systemd differ?
+- Proposed default: always record an undo report and require snapshot/backup for destructive changes; never promise automatic rollback beyond typed file-template undo and package-manager capabilities.
+- Impact: apply UX, failure messages, safety policy.
+
+### OQ-08 — Human review interface
+
+- Question: is editing a generated proposal file sufficient, or is a built-in interactive/TUI review required?
+- Proposed default: v0 writes a reviewable proposal and requires the human to edit/approve plus `intent validate`; add `intent review` only if that proves awkward.
+- Impact: dependency footprint, UX, testability.
+
+### OQ-09 — Discovery privacy allowlist
+
+- Question: which host surfaces may discovery inspect by default?
+- Proposed default: OS, package databases, desktop entries, systemd units, listening sockets, hardware files, and named config paths; never browser history, shell history, browser profiles, document contents, environment values, or secret files.
+- Impact: discovery rules, privacy boundary, user trust.
+
+### OQ-10 — Residue classification and rule governance
+
+- Question: how are residue rules versioned and reviewed so discovery does not copy accidents as intent?
+- Proposed default: versioned `intent_rules.json` with explicit evidence patterns and tests; residue never auto-approves; new rules ship with fixtures.
+- Impact: discovery accuracy and maintenance.
+
+### OQ-11 — Manifest format and migration
+
+- Question: should `intent/v0` remain JSON, or gain YAML/TOML authoring later?
+- Proposed default: JSON wire format in v0 with canonical serializer; add an optional YAML front end only after a real authoring pain point appears.
+- Impact: C++ parser dependency, human editability.
+
+### OQ-12 — C++ standard and static linking target
+
+- Question: stay on C++17, and what libc/link strategy is required for the shipped binary?
+- Proposed default: C++17 for portability and sibling-project consistency; release binary statically linked, tested on a minimal VM; use a musl/static toolchain only if glibc static issues appear.
+- Impact: build tooling, release artifact, supported distros.
+
+### OQ-13 — Provider catalog updates
+
+- Question: is the provider catalog embedded in each binary, external, or both with a signed/supplemental update path?
+- Proposed default: embed a versioned catalog in the binary for v0; allow an explicit local override file for testing and future updates.
+- Impact: release cadence, determinism, offline behavior.
+
+### OQ-14 — Application layer policy
+
+- Question: which app layers are in scope and in what priority: native, Flatpak, Homebrew, AppImage, containers, Nix?
+- Proposed default: native first; Flatpak as optional second layer; AppImage/container/Homebrew/Nix as explicit provider layers added after v0.
+- Impact: provider catalog and apply actions.
+
+### OQ-15 — System settings scope in v0
+
+- Question: do services, firewall, printers, udev, kernel modules, and sysctl belong in v0 or later?
+- Proposed default: packages, services, and simple file templates in v0; firewall/sysctl/printing/udev as typed actions after v0 once the action model stabilizes.
+- Impact: action schema and safety testing.
+
+### OQ-16 — Command checks and escape hatches
+
+- Question: may a manifest request an arbitrary command check or action?
+- Proposed default: no arbitrary shell; provide typed probes and typed actions, with `command-exit`/argv only under an explicit policy opt-in for trusted manifests.
+- Impact: security model, provider coverage for niche tools.
+
+### OQ-17 — Secrets backends in v0
+
+- Question: which secret backends are referenced in v0?
+- Proposed default: reference-only model with backend names and no fetching in read-only commands; start with environment/file/password-manager references and integrate a real backend later.
+- Impact: manifest schema and offline restore UX.
+
+### OQ-18 — Data backup references
+
+- Question: should `intent/v0` carry data backup references or leave that entirely outside?
+- Proposed default: carry optional IDs and tool/target references for policy checks, but do not operate backup tools in v0.
+- Impact: scope and manifest complexity.
+
+### OQ-19 — `--root` and live-install scope
+
+- Question: when does root/live mode become a requirement?
+- Proposed default: after Level 1 apply is reliable on two distros; use autoinstall/Ignition/disko only after that.
+- Impact: early-install promise and testing matrix.
+
+### OQ-20 — Tool name and CLI namespace
+
+- Question: is `intent` acceptable as the binary/subcommand name, or does it collide with existing tools?
+- Proposed default: working name `intent` in the repository; rename before a public release if needed.
+- Impact: packaging, install path, docs.
+
+## Host Intent Questions
+
+### HQ-01 — GNOME Calls / telephony
+
+- Question: is GNOME Calls and telephony intended, or residual? The Calls daemon is failed.
+- Proposed default: treat as residue until a call workflow is confirmed.
+- Impact: keep/remove packages and intent entry.
+
+### HQ-02 — Nix workflow
+
+- Question: is Nix intended as a future workflow or an experiment to remove?
+- Proposed default: keep Nix available for the NixOS/Home Manager experiment, but do not count it as current intent.
+- Impact: cleanup decision and rebuild path.
+
+### HQ-03 — ROCm host stack
+
+- Question: is `/opt/rocm` required beyond Vulkan llama.cpp?
+- Proposed default: keep if Unsloth/PyTorch work needs it; otherwise mark for removal after an experiment.
+- Impact: about 16 GiB reclaimable and provider catalog for local AI.
+
+### HQ-04 — Multilingual input
+
+- Question: is CJK/Thai input intended? Fonts and IBus tables exist, but only a US layout is active.
+- Proposed default: treat as latent intent; enable one East Asian input source in a trial before deciding.
+- Impact: intent confidence and desktop configuration.
+
+### HQ-05 — Wine scope
+
+- Question: is standalone Wine needed beyond Steam Proton?
+- Proposed default: keep only if a specific Windows application is identified; otherwise residue.
+- Impact: gaming intent and cleanup list.
+
+### HQ-06 — OVS and standalone LXC
+
+- Question: are Open vSwitch and standalone LXC still used, or do Incus and libvirt cover the lab?
+- Proposed default: keep Incus and libvirt; remove OVS/LXC if a container/VM inventory confirms no dependency.
+- Impact: networking intent and package cleanup.
