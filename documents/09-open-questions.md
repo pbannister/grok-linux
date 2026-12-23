@@ -84,7 +84,7 @@ When an item is decided, update this document and write the outcome record under
 ### OQ-13 — Provider catalog updates
 
 - Question: is the provider catalog embedded in each binary, external, or both with a signed/supplemental update path?
-- Proposed default: embed a versioned catalog in the binary for v0; allow an explicit local override only through `--provider-catalog FILE`, require schema and catalog-version validation against the manifest and tool, record its checksum in plan provenance, and refuse an incompatible override. See OQ-23 for catalog version compatibility.
+- Proposed default: embed a versioned catalog in the binary for v0; allow an explicit local override only through `--provider-catalog FILE` on `validate`, `plan`, and `apply`, require schema and catalog-version validation against the manifest and tool, record its checksum in plan provenance, and refuse an incompatible override. See OQ-23 for catalog version compatibility.
 - Impact: release cadence, determinism, offline behavior.
 
 ### OQ-14 — Application layer policy
