@@ -32,7 +32,7 @@ This plan turns `documents/07-distribution-agnostic-intent-tool.md` into a C++17
 ## Build System
 
 - Put the build definition in `sources/CMakeLists.txt` with `CMAKE_CXX_STANDARD 17` and `CMAKE_CXX_EXTENSIONS OFF`.
-- Build output goes under `dataflow.out/build/`, never in source directories; `make clean` removes it.
+- Default build output goes under `dataflow.out/build/`, never in source directories; tool-gated C++ tests build under their own `tests.out/<test-name>/build/` directory; `make clean` removes the default build tree.
 - Add `scripts/program-build.sh` as the canonical build driver, expose it through a dedicated `make program-build` target, and include program build and unit tests in `make test` without replacing the existing site `build` target.
 - `scripts/program-build.sh` accepts an explicit output directory, defaulting to `dataflow.out/build/`, so tests can build inside their own `tests.out/<test-name>/` working directory.
 - C++ build and unit-test verification is tool-gated: when CMake or a C++ compiler is absent, the wrapper test reports `SKIP: missing tool: <tool>` without failing `make test`, and `make test` does not assume `make program-build` ran first.
@@ -191,7 +191,7 @@ sources/
 - `intent plan --json` emits a canonical plan digest; `intent apply --plan FILE` refuses when the current plan digest differs from the reviewed plan unless the human re-approves it.
 - `intent plan` and `intent apply` accept `--secrets-file PATH`; planning validates schema, ownership, permissions, and required IDs without printing values.
 - Apply checks privileges, acquires a lock with owner and process identity and explicit stale-lock recovery, handles signals, writes an atomic journal and `intent-report/v1` JSON report, executes idempotently, and refuses to claim success until `intent check` passes.
-- Resumable reports record manifest checksum, plan digest, host label, lock identity, timestamps, completed/pending/failed action IDs, and redacted failure reasons; secrets and raw personal data never appear. Reports are local workflow state outside the repository, never exported, and never included in offline bundles; display and JSON output remain sanitized.
+- Resumable reports record manifest checksum, plan digest, host label, lock identity, timestamps, completed/pending/failed action IDs, and redacted failure reasons; secrets and raw personal data never appear. Apply writes to an explicit `--report FILE` or the default `${XDG_STATE_HOME:-$HOME/.local/share}/intent/reports/` directory and prints the path on exit 4. Reports are local workflow state outside the repository, never exported, and never included in offline bundles; display and JSON output remain sanitized.
 - `intent apply --resume REPORT` validates the report version and fields, refuses a tampered, incomplete, stale, or mismatched report, re-runs preflight, and continues only actions not yet verified.
 - Secrets are used only by typed file-template actions; apply refuses insecure secret-file permissions and never writes values to world-readable files.
 - Package-manager rollback differs by distro; the undo record lists exact commands/files changed and any snapshot prerequisite that was not met.
@@ -209,7 +209,7 @@ sources/
 ## Output and Exit Codes
 
 - Human-readable output by default; `--json` outputs stable schema-tagged JSON for automation.
-- Machine-readable outputs use schema tags fixed before implementation: `intent-discover/v1` for proposals, `intent-plan/v1` for plans, `intent-check/v1` for check runs, `intent-diff/v1` for diffs, `intent-report/v1` for apply and resume, and `intent-bundle/v1` for offline bundles; M8 freezes these schemas rather than introducing new formats.
+- Machine-readable outputs use schema tags fixed before implementation: `intent-discover/v1` for proposals, `intent-validate/v1` for validation, `intent-plan/v1` for plans, `intent-check/v1` for check runs, `intent-diff/v1` for diffs, `intent-report/v1` for apply and resume, `intent-secrets-report/v1` for secrets command status, and `intent-bundle/v1` for offline bundles; manifest and secrets file formats remain `intent/v0` and `intent-secrets/v1`; M8 freezes these schemas rather than introducing new formats.
 - JSON reports and logs use sanitized evidence and never include raw home paths, usernames, hostnames, private addresses, MAC addresses, process arguments, environment values, or secret values.
 - Exit 0: success (all required checks PASS; WARN allowed when no required check fails and any required constraint probe or attestation is unexpired, including required attestations in the 14-day WARN window).
 - Exit 1: verification/check failure, policy refusal, or unmet required installer-owned constraint reported as a manual prerequisite gap before mutation.
@@ -232,6 +232,7 @@ sources/
 
 - Implement `core/` model, schema, manifest read/write, canonical checksum, and `intent validate`.
 - Add round-trip, malformed JSON, duplicate-key, missing-field, unknown-schema, unknown-catalog, incompatible-catalog, unbacked-constraint, attestation structure/date-ordering, multiple-active, cyclic-renewal, and expired-superseded-entry tests; validation accepts structurally valid expired attestations and does not compare against today.
+- Add `--json` validation tests asserting `intent-validate/v1` schema tags and error reporting.
 - Add canonical JSON and checksum test vectors and a version-compatibility test matrix.
 - Create `dataflow.in/intent-v0-example.json` as a fixture derived from the host intent model using portable catalog slug IDs with `INTENT-*` aliases and a sample attestation dated for the fixed test clock `2026-12-23`, so validation, checksum, and lifecycle tests exercise the full schema; tests pass `--today 2026-12-23` or an injected clock so the checked-in fixture never becomes time-stale.
 - Exit criteria: validate accepts the example and rejects malformed fixtures with exit 2, including unknown or incompatible versions and unenforceable required constraints.
@@ -265,8 +266,8 @@ sources/
 - Support packages, system and user services, simple file templates, and attestation expiry checks for apt/dnf/systemd.
 - Add `intent secrets template`, `secrets check`, and `secrets set` with mode `0600` enforcement, atomic writes, no-value-output tests, and refusal of group/other-readable files.
 - Add a privilege and ownership test matrix: portable unit tests inject ownership and UID metadata with ordinary fixture files; real root and `sudo` ownership and mode checks belong to a declared live-state test kept outside `make test`.
-- Add resumable-report schema, tamper, mismatch, and resume-preflight tests plus UTC and `--today` clock tests.
-- Add check, plan, and apply preflight expiry tests: structurally valid expired attestations fail check and preflight with nonzero exit, while validation accepts them and a superseded expired entry is ignored; add `intent-check/v1`, `intent-diff/v1`, and `intent-report/v1` schema-tag tests.
+- Add resumable-report schema, tamper, mismatch, and resume-preflight tests plus UTC and `--today` clock tests; add default and explicit `--report FILE` path tests under sandboxed `XDG_STATE_HOME` and exit-4 path reporting tests.
+- Add check, plan, and apply preflight expiry tests: structurally valid expired attestations fail check and preflight with nonzero exit, while validation accepts them and a superseded expired entry is ignored; add `intent-validate/v1`, `intent-check/v1`, `intent-diff/v1`, `intent-report/v1`, and `intent-secrets-report/v1` schema-tag tests.
 - Add container/VM live-state tests kept outside `make test`; `make test` uses shims and never mutates the host.
 - Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, preflight refusal and file-template path or conflict violations leave zero mutations, a changed plan digest is refused, tampered, incomplete, stale, or mismatched resume reports are refused, `--resume` continues a simulated partial apply after preflight, expired attestations and failed required probes exit nonzero, attestation default-expiry, invalid-expiry, renewal-supersession, PASS/WARN/FAIL, validate-versus-check expiry, UTC/`--today` clock, and WARN-permits-apply tests pass, and no test prints or stores a real secret.
 
@@ -294,7 +295,7 @@ sources/
 
 ### M8 — Drift checks and stabilization
 
-- Freeze the declared JSON schemas (`intent-discover/v1`, `intent-plan/v1`, `intent-check/v1`, `intent-diff/v1`, `intent-report/v1`, `intent-bundle/v1`) and add a read-only `intent check` timer example.
+- Freeze the declared JSON schemas (`intent-discover/v1`, `intent-validate/v1`, `intent-plan/v1`, `intent-check/v1`, `intent-diff/v1`, `intent-report/v1`, `intent-secrets-report/v1`, `intent-bundle/v1`, plus `intent/v0` and `intent-secrets/v1` file formats) and add a read-only `intent check` timer example.
 - Harden adapter error handling, timeouts, cancellation, and partial-failure recovery.
 - Freeze `intent/v0` with migration notes before adding `intent/v1` features.
 - Exit criteria: repeatable checks on two distro fixtures; documented support matrix and limitations.
