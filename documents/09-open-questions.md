@@ -128,6 +128,12 @@ Each item has a proposed default so work can proceed if the human does not overr
 - Proposed default: working name `intent` in the repository; rename before a public release if needed.
 - Impact: packaging, install path, docs.
 
+### OQ-21 — Portable intent and ability identifiers
+
+- Question: how do exported manifests keep intent and ability identifiers portable across hosts?
+- Proposed default: use a versioned catalog of namespaced slug IDs such as `development-workstation` and `parametric-cad` as the manifest identity, keep host-local `INTENT-*` labels as optional aliases only, record the catalog namespace and version in the manifest, and refuse an unknown or incompatible catalog version with a migration hint instead of guessing.
+- Impact: manifest schema, discovery catalog, migration, and provider catalog compatibility.
+
 ## Host Intent Questions
 
 ### HQ-01 — GNOME Calls / telephony

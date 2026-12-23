@@ -33,7 +33,7 @@ Each intent has an identifier used by the later inventory and rebuild documents.
 - Evidence: OpenCode, Aider via pipx, Copilot configuration, VS Code extensions for OpenCode, ChatGPT, Claude-style agents, llama.cpp, Jupyter.
 - Evidence: `.hermes` agent gateway service, Hex background dictation service and autostart.
 - Evidence: old Docker images for Ollama and ROCm PyTorch, now unused, show an earlier version of the same intent.
-- Fit: strong; constrained by 16 GiB shared memory and no discrete GPU, but deliberately tuned for small models.
+- Fit: strong; constrained by 16 GiB installed memory (about 14 GiB usable, shared with the iGPU) and no discrete GPU, but deliberately tuned for small models.
 
 ### INTENT-03 — Linux desktop integration and application packaging (confidence: high)
 
@@ -124,6 +124,23 @@ Each intent has an identifier used by the later inventory and rebuild documents.
 - Evidence: many old kernels and residual configs, 33 disabled snap revisions, three older AppImages, stale Docker images, and 12 Node versions.
 - Fit: intent is real, but the maintenance mechanism is weak; a rebuild should separate active from archived experiments.
 
+### INTENT-14 — Data protection, backup, and recovery (confidence: high as a prerequisite; currently unmet)
+
+- Ability statement: protect source code, personal documents, keys, and configuration with encrypted backup, tested restore, disk encryption, and snapshot or rollback capability.
+- Evidence: the host stores projects, notes, application data, model caches, and credentials on an unencrypted root filesystem with no snapshot scheme observed.
+- Evidence: `documents/04-rebuild-capability-map.md` makes backup and restore the first rebuild gate, and `documents/10-secret-preservation-plan.md` defines separate secret transport outside Git.
+- Missing: no encrypted backup target, no tested restore procedure, no LUKS encryption, and no snapshot or rollback scheme.
+- Fit: high as a required capability; it is a prerequisite for cleanup and rebuild work rather than an optional addition.
+
+## Usage Evidence and Confidence Review
+
+- Current confidence comes from installed state, local project artifacts, and service configuration; it does not measure recent use.
+- Before treating a low- or medium-confidence intent as accepted or removing its components, collect privacy-preserving usage evidence or confirm the intent in an owner interview.
+- The owner interview records which intents the owner confirms, rejects, or marks latent, and which services, models, presets, printers, input sources, and applications were used recently.
+- Optional local usage checks use package install dates, file access or modification times, recent project directories, service or timer activity, printer job history, Steam playtime, and llama preset or model access times.
+- Usage checks remain opt-in and never read browser history, shell history, browser profiles, document contents, secret files, private keys, or process argument lists by default; records keep only aggregated or redacted observations.
+- Record each confidence change and its evidence date in this document when an intent is confirmed, downgraded, or rejected.
+
 ## Intents the Host Does Not Clearly Have
 
 - Office productivity suite or formal document editing workflow: no LibreOffice, only Markdown/PDF/note tools.
@@ -131,7 +148,7 @@ Each intent has an identifier used by the later inventory and rebuild documents.
 - Music production or DAW workflow: audio tools exist for processing and dictation, not for composing/recording.
 - Video editing workflow: ffmpeg/VLC present, no editor or color-grading tools.
 - Photography RAW workflow: no Darktable/RawTherapee, no photo manager.
-- Hardened, encrypted, server-grade endpoint: no LUKS, Secure Boot disabled, no snapshotting; UFW/AppArmor are present but the machine is a personal laptop.
+- Server-grade hardened endpoint: Secure Boot disabled and no LUKS or snapshotting yet; UFW/AppArmor are present, but the machine is a personal laptop. Encryption and backup are recorded as INTENT-14 rather than a server-hardening goal.
 - Nix-first system management: Nix is installed but unused in profiles and daemon inactive; likely experimentation from packaging curiosity.
 - .NET/PHP/Ruby/Java development: `.dotnet` residue and VS Code extensions exist, but runtimes are absent (DataGrip brings its own Java runtime).
 - Always-on server or homelab hub: AI endpoints bind loopback, containers/VMs are stopped, and no public services were observed.
@@ -144,3 +161,4 @@ Each intent has an identifier used by the later inventory and rebuild documents.
 - Gaming and emulation use the same GPU but contribute the most duplicate installs (Steam/Wine/AppImages/emulators).
 - Virtualization and homelab experimentation explain most network services and package-management breadth, but much of it is dormant.
 - The host's biggest mismatch is not missing capability; it is accumulated residue and weak lifecycle hygiene around otherwise rich intent.
+- Data protection and recovery is a prerequisite across all intents: without a tested encrypted backup, cleanup and rebuild experiments risk the data the other intents depend on.

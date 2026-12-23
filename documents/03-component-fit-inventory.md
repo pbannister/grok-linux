@@ -8,7 +8,7 @@ Ratings are judgments about fit, not security audits or usage telemetry.
 | Intent | Main installed components | Fit | Main weakness or gap |
 |---|---|---|---|
 | INTENT-01 Development | VS Code, Emacs, Neovim, Vim, Bluefish, DataGrip, GCC/G++, CMake, Meson, Ninja, Python, NVM/Node, Go, Zig, Git, Jupyter | Strong | Toolchain sprawl and 12 Node versions; no Rust/Java/.NET runtime; no JetBrains updater consistency |
-| INTENT-02 Local AI | llama.cpp service, Vulkan/ROCm, Hugging Face cache, Unsloth, OpenCode, Aider, Copilot config, Jupyter, image-model caches | Strong | 16 GiB shared memory limits model size; ROCm install is large; stale Ollama/PyTorch Docker images |
+| INTENT-02 Local AI | llama.cpp service, Vulkan/ROCm, Hugging Face cache, Unsloth, OpenCode, Aider, Copilot config, Jupyter, image-model caches | Strong | 16 GiB installed memory (about 14 GiB usable, shared with the iGPU) limits model size; ROCm install is large; stale Ollama/PyTorch Docker images |
 | INTENT-03 Desktop integration | AppImage tools, filetype handler, desktop-inspect, GNOME extensions, XDG MIME overrides, GTK4 dev | Strong | Duplicate packages obscure testing; AppImage and snap experiments accumulate |
 | INTENT-04 3D/CAD/printing | FreeCAD (snap+AppImage), OpenSCAD, Blender, OrcaSlicer (multiple AppImages), appimagetool | Strong | Duplicate FreeCAD and three OrcaSlicer versions; no single managed update path |
 | INTENT-05 Scientific/engineering | Octave, Python/matplotlib, Jupyter, csvkit, miller, sqlite3, sox, portaudio, ffmpeg, Vulkan tools | Good | No R/Julia; no EDA or firmware toolchain; analysis environment is ad hoc per project |
@@ -20,6 +20,7 @@ Ratings are judgments about fit, not security audits or usage telemetry.
 | INTENT-11 Communication/TV | Chrome, Firefox, Discord, Bluetooth, Network Displays, Rygel, VLC | Partial | Calls daemon failed; no email client; ImapSync client unused without mail workflow |
 | INTENT-12 Printing/scanning | CUPS (apt + snap), Brother color laser queue, Simple Scan, Document Scanner | Partial | Duplicate CUPS services; no physical scanner detected, only webcam |
 | INTENT-13 Maintenance | Updates, ESM, livepatch, snapd, AppImage updater | Weak | Accumulated old revisions, `rc` packages, stale Docker images, old kernels/AppImages, no backup |
+| INTENT-14 Data protection | Ubuntu Pro, AppArmor, UFW, GPG/SSH agents | Missing | No encrypted backup, no tested restore, no LUKS, no snapshot scheme |
 
 ## Components That Meet Intent Well
 

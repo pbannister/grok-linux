@@ -66,10 +66,12 @@ A sketch:
 
 ```yaml
 schema: intent/v0
+catalog: intent-catalog/v1
 host: personal-laptop
 approved_on: 2026-12-23
 intents:
-  - id: INTENT-01
+  - id: development-workstation
+    aliases: [INTENT-01]
     title: Personal development workstation
     required: true
     abilities:
@@ -80,7 +82,8 @@ intents:
     preferences:
       editors: [vscode, neovim]
       forbid: [snap-only]
-  - id: INTENT-04
+  - id: cad-manufacturing
+    aliases: [INTENT-04]
     title: 3D CAD and additive manufacturing
     required: true
     abilities:
@@ -105,7 +108,9 @@ data:
 
 Key properties:
 
-- Stable intent and ability IDs; prose descriptions and evidence live beside them.
+- Stable catalog IDs for intents and abilities (for example `development-workstation` and `parametric-cad`); host-local labels such as `INTENT-01` are optional aliases, not the portable identity.
+- The manifest records its catalog namespace and version; validation rejects an unknown or incompatible catalog version and reports a migration path instead of guessing.
+- Prose descriptions and evidence live beside the IDs.
 - Abilities are requirements; providers are suggestions, not the contract.
 - Checks are declarative evidence (built-in probe types plus parameters), not arbitrary shell snippets; a free-form command check requires an explicit policy opt-in.
 - Constraints capture policy: native-first, open-source, version floors, disk limits, privacy, offline, encryption, backup.
@@ -141,7 +146,9 @@ Discovery must deduce intent, not merely snapshot packages.
 - Attach confidence and evidence for every candidate: e.g., `llama.service` + model cache + AI editors -> local-AI intent (high confidence).
 - Mark residue separately: stale configs, duplicate package families, old cache dirs, stopped containers, unused repos. Do not promote residue to intent.
 - Ask the human to confirm, edit, or reject each candidate; allow "unknown/keep for later" rather than forcing a binary decision.
-- Privacy: never read browser history, shell history, browser profiles, key material, document contents, environment variables, or personal files by default. Offer opt-in probes only with clear labels.
+- Privacy: never read browser history, shell history, browser profiles, key material, document contents, environment variables, process argument lists, or personal files by default. Offer opt-in probes only with clear labels.
+- Usage evidence is opt-in and privacy-preserving: the owner may run explicit probes for package install dates, file access or modification times, recent project markers, service or timer activity, printer job history, and preset or model access, and discovery labels it separately from installed-state evidence.
+- Discovery and confirmation record which evidence came from installed state, which came from opted-in usage checks, and which came from the owner interview, without exposing raw personal data.
 - Output is reviewable text/JSON; confirmation is the approval gate.
 
 The discoverer can start as a curated rule set over the existing probe set, then grow with user-contributed rules and distribution adapters.

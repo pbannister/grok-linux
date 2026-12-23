@@ -8,7 +8,7 @@ This is an observation record, not a specification; the analysis lives in the la
 - Laptop: Acer Swift SFE16-43, model family Swift SFE16-43.
 - CPU: AMD Ryzen 7 7840U, 8 cores / 16 threads, x86-64, AVX-512 capable.
 - GPU: integrated AMD Radeon 780M (`gfx1103`), shared system memory, Vulkan via RADV/Mesa and ROCm runtime installed.
-- Memory: 14 GiB usable RAM, 31 GiB swap.
+- Memory: 16 GiB installed, about 14 GiB usable and shared with the integrated GPU, 31 GiB swap.
 - Display: single internal eDP panel, native mode 3200x2000, 125% scaling implied by desktop setup; no external monitor connected at capture.
 - Storage: 1 TB SK hynix NVMe, GPT with 1 GiB EFI, 2 GiB `/boot`, remaining space in LVM logical volume `ubuntu-lv` formatted ext4.
 - Root filesystem: 935 GiB total, 314 GiB used (36% at capture); no LUKS encryption and no snapshot scheme observed.

@@ -29,10 +29,13 @@ The tool decouples approved intent from any single distribution and must run wit
 - `INTENT-CONFIG-R020` — Manifest integrity checks must distinguish integrity from authenticity; unattended apply must require an explicit trust anchor (local human approval or an out-of-band trusted checksum), and v0 must not claim signature verification.
 - `INTENT-CONFIG-R021` — Applying must complete a full preflight before the first mutation (manifest trust, schema, policy constraints, required secrets, provider support, action targets, disk space, package-manager locks, metadata freshness, and network or offline mode), acquire a lock, handle partial failure with an atomic resumable report and an explicit resume path, and apply a reviewed plan only while its digest matches.
 - `INTENT-CONFIG-R022` — Typed file-template actions must declare their target, owner, mode, conflict policy, and allowed root; path resolution must refuse traversal and symlink escape, a differing existing file must be refused unless replacement is explicit, and secret-bearing targets must be written atomically with protected permissions before content is written.
+- `INTENT-CONFIG-R023` — Portable intent and ability identifiers must be versioned catalog slug IDs with host-local `INTENT-*` labels as optional aliases only; the manifest records the catalog namespace and version, and validation refuses an unknown or incompatible catalog version instead of guessing.
+- `INTENT-CONFIG-R024` — Discovery may collect usage evidence only through explicit opt-in probes, must label it separately from installed-state evidence, and must aggregate or redact it without exposing personal paths, process arguments, environment values, or document contents.
 
 ## Behavior
 
 - Running discovery on a host produces a reviewable proposal of intents, evidence, confidence, and residue without changing any file.
+- Discovery may augment installed-state evidence with explicitly opted-in, separated, and redacted usage evidence, and it rejects manifests with an unknown or incompatible catalog version.
 - Editing or approving the proposal produces a validated manifest that can be exported and checksummed.
 - Planning the manifest for a supported distribution produces a deterministic action plan and reports unsupported abilities instead of guessing.
 - Applying a plan changes only the planned typed actions, records undo information, and verifies the resulting abilities through acceptance checks.

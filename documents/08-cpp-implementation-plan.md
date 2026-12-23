@@ -128,8 +128,9 @@ sources/
 ## Manifest and Checks
 
 - `intent/v0` is JSON. Write a small, well-tested internal JSON parser/writer with strict duplicate-key, nesting, and number validation.
-- The model has: schema version, host label, approved date, intents, abilities, provider hints, constraints, secret references, data backup references, and checks.
-- Stable IDs: `INTENT-*` for intents (or matching the discovery catalog) and semantic ability IDs such as `parametric-cad`.
+- The model has: schema version, catalog namespace and version, host label, approved date, intents, abilities, provider hints, constraints, secret references, data backup references, and checks.
+- Stable catalog IDs: namespaced slug IDs for intents and abilities (for example `development-workstation` and `parametric-cad`); host-local `INTENT-*` labels are optional aliases only.
+- The manifest records the catalog namespace and version; validation refuses an unknown or incompatible catalog version and reports a migration path instead of guessing.
 - Provider hints are advisory; constraints (native-first, open-source, version floor, offline, no-snap) and provider metadata determine selection.
 - Checks are typed probes, not shell strings:
     - `binary-present` / `binary-version-at-least`
@@ -146,7 +147,8 @@ sources/
 ## Discovery and Review
 
 - Probes are read-only and use explicit allowlists: `/etc/os-release`, package-manager queries, desktop entries, systemd unit state, hardware files, XDG config names, running process names/ports, and selected tool markers.
-- Probes never read browser history, shell history, browser profiles, secret files, document contents, or arbitrary files by default.
+- Probes never read browser history, shell history, browser profiles, secret files, document contents, process argument lists, or arbitrary files by default.
+- Usage evidence probes for install dates, file access or modification times, recent project markers, service or timer activity, printer job history, and preset or model access are opt-in, report aggregate or redacted observations, and remain separate from installed-state evidence.
 - Discovery maps evidence to candidate intents with confidence and references to the rule that fired.
 - Residue candidates are reported separately and never auto-approved.
 - `intent discover` writes a proposal to stdout or a named file; it never writes a manifest in place.
@@ -202,7 +204,7 @@ sources/
 ### M1 — Manifest core and validation
 
 - Implement `core/` model, schema, manifest read/write, canonical checksum, and `intent validate`.
-- Add round-trip, malformed JSON, duplicate-key, missing-field, and unknown-schema tests.
+- Add round-trip, malformed JSON, duplicate-key, missing-field, unknown-schema, unknown-catalog, and incompatible-catalog tests.
 - Create `dataflow.in/intent-v0-example.json` as a fixture derived from the host intent model.
 - Exit criteria: validate accepts the example and rejects malformed fixtures with exit 2.
 
@@ -210,7 +212,7 @@ sources/
 
 - Implement `discover/` probes and versioned rule catalog; add fixture host trees for Ubuntu, Fedora, and a minimal system.
 - `intent discover` emits proposed intents, evidence, confidence, and residue candidates without touching the host.
-- Add tests for privacy exclusions, missing tools, and rule matching.
+- Add tests for privacy exclusions, opt-in usage evidence, missing tools, and rule matching.
 - Exit criteria: running on the current host produces reviewable proposals and no files are changed.
 
 ### M3 — Provider catalog and planner
