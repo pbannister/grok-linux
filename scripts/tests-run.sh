@@ -1,8 +1,8 @@
 #!/bin/sh
 #
-# tests-run.sh: import the pinned shared-rules bundle when needed, then run
-# every test in tests/ and common.in/tests/ in lexical order by basename and
-# report a summary.
+# tests-run.sh: import the pinned shared-rules and writing-guidance bundles
+# when needed, then run every test in tests/ and common.in/tests/ in lexical
+# order by basename and report a summary.
 # Invoked by `npm test`, which the top-level Makefile calls via `make test`.
 #
 # Every test runs even when an earlier one fails, so one failure cannot mask

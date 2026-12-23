@@ -15,7 +15,7 @@
 #		        a pipeline project extends this with its own validation mode
 #		release: sh scripts/release-package.sh (the files a release publishes)
 #		clean:  rm -rf generated and imported output (keeps .gitkeep placeholders)
-#		test:   npm test (imports common.in/ if needed, then runs project + shared tests)
+#		test:   npm test (imports common.in/ and guidance.in/ if needed, then runs project + shared tests)
 #		deploy: RETIRED - all publishing to labs.bannister.us goes through
 #		        the homelab project (homelab-publish; see the homelab's
 #		        documents/09-project-pages-conventions.md). This target

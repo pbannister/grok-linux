@@ -334,6 +334,12 @@ if [ -f "$REPOSITORY_ROOT/rules.lock" ]; then
         prompts_note="<p>Shared rules: pinned to <code>00-project-rules</code> v$(printf '%s' "$pinned_rules" | html_escape) (<code>rules.lock</code>, unpacked into <code>common.in/</code>). Project-specific prompts are listed below.</p>"
     fi
 fi
+if [ -f "$REPOSITORY_ROOT/guidance.lock" ]; then
+    pinned_guidance=$(sed -n 's/^version = //p' "$REPOSITORY_ROOT/guidance.lock" | head -n 1 | tr -d '[:space:]')
+    if [ -n "$pinned_guidance" ]; then
+        prompts_note="${prompts_note}<p>Shared writing guidance: pinned to <code>00-guidance-writing</code> v$(printf '%s' "$pinned_guidance" | html_escape) (<code>guidance.lock</code>, unpacked into <code>guidance.in/</code>).</p>"
+    fi
+fi
 map_tree 'Prompts' "$REPOSITORY_ROOT/prompts" "$DIRECTORY_OUTPUT/prompts.html" "$prompts_note"
 publish_tree "$REPOSITORY_ROOT/prompts"
 map_tree 'Documents' "$REPOSITORY_ROOT/documents" "$DIRECTORY_OUTPUT/documents.html"
