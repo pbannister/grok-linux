@@ -3,6 +3,7 @@
 ## Project Structure
 
 - `LICENSE` — the licence this project ships under.
+- `.clang-format` — C++ formatting configuration.
 - `guidance.lock` — pinned shared writing-guidance bundle version and digests.
 - `guidance.in/` — imported shared writing guidance; not version-controlled.
 

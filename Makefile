@@ -6,6 +6,7 @@
 #		all:    the project's primary artifact (a cheap no-op when current)
 #		rules:  sh scripts/rules-import.sh (unpack pinned shared rules into common.in/)
 #		guidance: sh scripts/guidance-import.sh (unpack pinned writing guidance into guidance.in/)
+#		program-build: sh scripts/program-build.sh (build the intent tool into dataflow.out/build)
 #		build:  sh scripts/site-build.sh
 #		site:   sh scripts/site-build.sh + sh scripts/site-condense.sh
 #		        (the standard page set; see common.in/prompts/features/02-project-pages.md)
@@ -35,6 +36,9 @@ rules:
 
 guidance:
 	sh scripts/guidance-import.sh
+
+program-build:
+	sh scripts/program-build.sh
 
 build:
 	sh scripts/site-build.sh
@@ -77,4 +81,4 @@ deploy:
 install:
 	@echo '==== No install yet defined'
 
-.PHONY: all rules guidance build site state status maturity context check release clean test deploy install
+.PHONY: all rules guidance program-build build site state status maturity context check release clean test deploy install

@@ -19,7 +19,7 @@
 Plan: `documents/08-cpp-implementation-plan.md`.
 Requirements: `prompts/features/04-intent-configuration-tool.md`.
 
-* [ ] M0 — C++ build skeleton: `.clang-format`, CMake, `make program-build`, static build script, tool-gated C++ test wrapper, CLI help/version, UTC clock, JSON/file/process utilities, static binary check.
+* [x] M0 — C++ build skeleton: `.clang-format`, CMake, `make program-build`, static build script, tool-gated C++ test wrapper, CLI help/version, UTC clock, JSON/file/process utilities, static binary check.
 * [ ] M1 — Manifest core: `intent/v0` model, catalog and rule-catalog provenance, attestation validation, schema validation, canonical checksum, `intent validate`, example fixture.
 * [ ] M2 — Read-only discovery: host/package/desktop/service/hardware probes, rule catalog and fired-rule provenance, sanitized evidence/confidence/residue output, privacy tests, live-state current-host check.
 * [ ] M3 — Provider catalog and planner: embedded and override catalog validation, apt and dnf adapters, stable action IDs, `intent plan --json` with `intent-plan/v1`, hardware requirement checks, fixture tests.
@@ -46,3 +46,4 @@ See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent q
 * [x] Design the distribution-agnostic intent configuration tool in `documents/07-distribution-agnostic-intent-tool.md` (2026-12-23).
 * [x] Add the C++ implementation plan in `documents/08-cpp-implementation-plan.md`, the consolidated open questions in `documents/09-open-questions.md`, and feature requirements in `prompts/features/04-intent-configuration-tool.md` (2026-12-23).
 * [x] Add the plaintext secret preservation plan in `documents/10-secret-preservation-plan.md`, ignore secret filename patterns, and update the tool requirements and open questions (2026-12-23).
+* [x] Implement M0 build skeleton and utility foundation with the C++17 tool and tool-gated tests (2026-12-23).
