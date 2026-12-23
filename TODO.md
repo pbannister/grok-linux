@@ -8,6 +8,8 @@
 * [ ] Execute the low-risk cleanup list after review: disabled snap revisions, stale Docker images, old AppImages, duplicate CUPS, unused PulseAudio, and residual-config packages.
 * [ ] Pick one or two adjacent intents from `documents/05-adjacent-intents-and-additions.md` and run one small experiment each before expanding the stack.
 * [ ] Run the two candidate configuration experiments from `documents/06-intent-configuration-practices.md`: Home Manager/NixOS VM and Bluefin DX/bootc VM, against the same acceptance checks.
+* [ ] Define the `intent/v0` manifest schema and convert the approved intent model into one portable manifest plus executable acceptance checks (see `documents/07-distribution-agnostic-intent-tool.md`).
+* [ ] Prototype the read-only discovery command on the current host and review candidate intents versus residue.
 
 ## Open Questions
 

@@ -18,7 +18,7 @@ better.
 
 <ul>
   <li>Initial host inventory and intent analysis complete (verified 2026-12-23).</li>
-  <li>Six documents describe the host, deduced intent, component fit, a distribution-portable rebuild map, adjacent intents, and intent-based configuration practices.</li>
+  <li>Seven documents describe the host, deduced intent, component fit, a distribution-portable rebuild map, adjacent intents, intent-based configuration practices, and a standalone tool design.</li>
   <li>Next: owner review of the intent model, target distribution choice, backup/encryption, and cleanup.</li>
 </ul>
 
@@ -31,6 +31,7 @@ better.
   <li><a href="documents-04-rebuild-capability-map.html">Rebuild capability map</a></li>
   <li><a href="documents-05-adjacent-intents-and-additions.html">Adjacent intents and additions</a></li>
   <li><a href="documents-06-intent-configuration-practices.html">Intent configuration practices</a></li>
+  <li><a href="documents-07-distribution-agnostic-intent-tool.html">Distribution-agnostic intent tool design</a></li>
 </ul>
 
 <h2>Live state</h2>

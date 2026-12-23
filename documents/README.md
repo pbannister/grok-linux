@@ -20,5 +20,6 @@ Do not rename or duplicate one without an explicit task.
 - `04-rebuild-capability-map.md` — a distribution-portable capability map and rebuild acceptance checklist.
 - `05-adjacent-intents-and-additions.md` — useful additions and adjacent intents the present setup nearly serves.
 - `06-intent-configuration-practices.md` — existing practices and research for intent-based host configuration (verified 2026-12-23).
+- `07-distribution-agnostic-intent-tool.md` — design note for a standalone distribution-agnostic intent discovery and configuration tool.
 
 When you add a document, add it here.
