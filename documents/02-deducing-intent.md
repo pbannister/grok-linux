@@ -56,7 +56,7 @@ Each intent has an identifier used by the later inventory and rebuild documents.
 
 - Ability statement: analyze numerical data, simulate or visualize physical systems, and process audio/sensor/video streams.
 - Evidence: Octave, Python, matplotlib, Jupyter, NumPy-family packages (via apt/Python), csvkit, miller, sqlite3.
-- Evidence: local projects for phased-array visualization, telescope imaging, elevation/terrain models, and an `innovv-dump` virtualenv for dashcam data extraction.
+- Evidence: local projects for phased-array visualization, telescope imaging, and elevation/terrain models.
 - Evidence: portaudio development, sox, ffmpeg, OpenCV/audio adjacent libraries, Vulkan/GLSL compilation.
 - Evidence: Go and Zig for small tools; no Rust, Julia, or R runtime installed.
 - Fit: medium-high; broad and exploratory, not a single domain pipeline.

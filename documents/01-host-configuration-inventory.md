@@ -53,7 +53,7 @@ This is an observation record, not a specification; the analysis lives in the la
     - Model list includes Qwen2.5-Coder 1.5B/3B, Qwen3.5 4B, Gemma 4 E2B, FLUX.2 klein and Qwen-Image 2.1 caches.
 - Development runtimes and caches:
     - NVM: 12 Node.js versions under `~/.nvm`, about 4.4 GiB.
-    - Python: system `/usr/bin/python3` plus a project virtualenv `~/.venv/innovv-dump` (Python 3.14.4).
+    - Python: system `/usr/bin/python3` plus a project virtualenv (Python 3.14.4).
     - `uv` standalone binary in `~/.local/bin`.
     - Go 1.26, GCC/G++ 15.2, CMake 4.2, Meson 1.10, Ninja 1.13, clang-format 21.
     - Zig 0.17 snap installed.
@@ -117,7 +117,7 @@ This is an observation record, not a specification; the analysis lives in the la
 - APT simulation shows 8 old kernel packages eligible for autoremove; the larger residual set is already in `rc` state and not counted by autoremove.
 - Snaps keep 33 disabled revisions and multiple base runtime generations, consuming disk and surface area.
 - Local AI stack is substantial: ROCm user-space, Vulkan llama.cpp, Unsloth desktop, Hugging Face cache, multiple models, and old Docker images for Ollama and ROCm PyTorch.
-- User configuration directories show prior experiments: `.dotnet` residue, `.gemini`, `.copilot`, `.aitk`, `.agents`, `.dsh`, `.bluefish`, `.emacs.d`, `.vscode`, `.opencode`, `.hermes`, `.unsloth`, `.java`, `.net`, `.nix-defexpr`, `innovv-dump` virtualenv.
+- User configuration directories show prior experiments: `.dotnet` residue, `.gemini`, `.copilot`, `.aitk`, `.agents`, `.dsh`, `.bluefish`, `.emacs.d`, `.vscode`, `.opencode`, `.hermes`, `.unsloth`, `.java`, `.net`, `.nix-defexpr`.
 
 ## What This Host Is Not
 
