@@ -33,7 +33,7 @@ This plan turns `documents/07-distribution-agnostic-intent-tool.md` into a C++17
 
 - Put the build definition in `sources/CMakeLists.txt` with `CMAKE_CXX_STANDARD 17` and `CMAKE_CXX_EXTENSIONS OFF`.
 - Build output goes under `dataflow.out/build/`, never in source directories; `make clean` removes it.
-- Add `scripts/program-build.sh` as the canonical build driver and wire `make build` and `make test` to it.
+- Add `scripts/program-build.sh` as the canonical build driver, expose it through a dedicated `make program-build` target, and include program build and unit tests in `make test` without replacing the existing site `build` target.
 - Link release builds statically (`-static` where the toolchain permits; otherwise static libstdc++/libgcc plus a documented libc dependency).
 - Provide a check that the release binary has no dynamic dependencies (`ldd` reports "not a dynamic executable").
 - Keep `intent` as a single executable with static libraries for modules; no runtime data files outside the binary except user-provided manifests and optional catalogs.
@@ -117,23 +117,25 @@ sources/
         adapter_systemd.cpp
         adapter_systemd.h
     data/
-        provider_catalog.json
+        intent_catalog.json
         intent_rules.json
+        provider_catalog.json
 ```
 
-- Embed `sources/data/provider_catalog.json` and `intent_rules.json` at build time through a generated C++ header; runtime must not depend on the source tree.
+- Embed `sources/data/provider_catalog.json`, `intent_catalog.json`, and `intent_rules.json` at build time through a generated C++ header; runtime must not depend on the source tree.
 - Keep adapter contracts narrow: query state, render plan actions, apply actions, record undo notes.
 - Avoid over-general interfaces; add a module only when it owns a real behavior.
 
 ## Manifest and Checks
 
 - `intent/v0` is JSON. Write a small, well-tested internal JSON parser/writer with strict duplicate-key, nesting, number, and input-size limits, and ship canonical serializer and checksum test vectors.
-- The model has: schema version, catalog namespace and version, host label, approved date, intents, abilities, provider hints, constraints, secret references, data backup references, and checks.
+- The model has: schema version, catalog namespace and version, host label, approved date, intents, abilities, provider hints, constraints, attestations, secret references, data backup references, and checks.
 - Stable catalog IDs: namespaced slug IDs for intents and abilities (for example `development-workstation` and `parametric-cad`); host-local `INTENT-*` labels are optional aliases only.
 - The manifest records the catalog namespace and version; validation refuses an unknown or incompatible catalog version and reports a migration path instead of guessing.
-- Version compatibility checks manifest schema, intent catalog namespace and version, and any manifest-pinned provider catalog version; plan and apply provenance record tool version, intent catalog version, provider catalog version, distro release, and check results, and unknown or incompatible versions fail with exit 2 and a migration hint.
+- Version compatibility checks manifest schema, intent catalog namespace and version, and any manifest-pinned provider catalog version; `sources/data/intent_catalog.json` owns the intent catalog namespace and version and `sources/data/provider_catalog.json` owns the provider catalog version; plan and apply provenance record tool version, intent catalog version, provider catalog version, distro release, and check results, and unknown or incompatible versions fail with exit 2 and a migration hint.
 - Provider hints are advisory; constraints (native-first, open-source, version floor, offline, no-snap) and provider metadata determine selection.
-- Every required constraint maps to a typed probe or to an explicit owner attestation with subject, owner, date, expiry, and evidence reference; validation rejects an unbacked constraint, and check fails when a probe fails or an attestation is missing or expired.
+- Every required constraint maps to a typed probe or to an explicit owner attestation in the manifest `attestations` list with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`; validation rejects an unbacked constraint, and check fails when a probe fails or an attestation is missing or expired.
+- Attestations use ISO dates and require explicit future expiry; when expiry is omitted the default is 90 days from `date`, check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired, and renewal records a new date and expiry with `renewed_from` pointing to the prior attestation `id`.
 - Checks are typed probes, not shell strings:
     - `binary-present` / `binary-version-at-least`
     - `package-installed`
@@ -145,7 +147,7 @@ sources/
     - `printer-queue-present`
     - `hardware-capability` (GPU/Vulkan and driver), `memory-at-least`, `disk-free-at-least`
     - `block-device-encrypted`
-    - `constraint-attestation` with owner, date, expiry, and evidence reference
+    - `constraint-attestation` with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`
     - `command-exit` only with policy opt-in and an argv array, timeout, and no shell
 - Secret entries have IDs, purpose, and required flags only; the tool refuses to serialize secret values.
 - The plaintext secrets file (`intent-secrets/v1`) lives outside the repository, defaults to `${XDG_CONFIG_HOME:-$HOME/.config}/intent/intent-secrets.json`, and is loaded only through an explicit `--secrets-file PATH` or that default path.
@@ -169,11 +171,11 @@ sources/
 - `intent plan` resolves providers in this order: explicit provider pin, ability preference, distro-native default, optional app layer, then unsupported/manual gap.
 - The plan lists each action with type, target, provider, reason, already-satisfied state, and acceptance checks.
 - Typed actions only: package install/remove, service enable/disable/restart, file create/modify from template, sysctl/setting, Flatpak install (optional), and `manual` steps.
-- Service actions declare system or user scope; adapters use `systemctl` or `systemctl --user` and report unsupported or manual when the requested scope is unavailable.
+- Service actions declare system or user scope; user-scope actions run as the invoking user with that user's `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` through `systemctl --user`, and adapters report unsupported or manual before mutation when the requested scope cannot be reached safely.
 - No arbitrary shell action exists in v0. If an ability cannot be expressed as typed actions, the plan reports a manual step.
 - File-template actions declare the target path, owner, mode, conflict policy, and allowed root; path resolution rejects traversal and symlink escapes, a differing existing file is refused unless replacement is explicit, and secret-bearing targets use mode `0600` before content is written.
 - `intent apply` requires `--yes` or interactive confirmation and enforces the trust anchors in `documents/07-distribution-agnostic-intent-tool.md`; `--dry-run` prints the plan and changes nothing.
-- Privilege model: apply never self-escalates; privileged runs start through `sudo` or as root. Under `sudo`, the secrets file must be a regular file owned by the invoking user with mode `0600`; a direct root invocation requires a root-owned mode `0600` file or an explicit root-provided path.
+- Privilege model: apply never self-escalates; privileged runs start through `sudo` or as root. Under `sudo`, the secrets file must be a regular file owned by the invoking user with mode `0600`; a direct root invocation requires the default or explicit `--secrets-file` path to be a regular root-owned file with mode `0600`.
 - Preflight runs before the first mutation: it revalidates manifest trust and schema, policy constraints and required attestations, required secrets, provider support and hardware requirements, action targets and path policy, disk space, package-manager locks, metadata freshness, and network or offline mode; any failure stops with zero mutations.
 - Package metadata refresh runs through the native manager only when network is permitted and the manifest is not offline; offline apply requires a declared cache or fails closed.
 - `intent plan --json` emits a canonical plan digest; `intent apply --plan FILE` refuses when the current plan digest differs from the reviewed plan unless the human re-approves it.
@@ -188,7 +190,7 @@ sources/
 
 - `adapter_apt`: query installed packages, candidate versions, native repos; plan install/remove; detect Ubuntu/Debian via `/etc/os-release` and `dpkg`/`apt`.
 - `adapter_dnf`: query installed packages and repos; plan install/remove; detect Fedora/RHEL family via `/etc/os-release` and `dnf`/`rpm`.
-- `adapter_systemd`: query and change system and user unit state through `systemctl` and `systemctl --user` when present; report unsupported or manual when systemd or the requested scope is unavailable rather than faking it.
+- `adapter_systemd`: query and change system and user unit state through `systemctl` and `systemctl --user` when present; user scope runs as the invoking user with that user's session environment, and unsupported or unavailable scope or systemd is reported as manual rather than faked.
 - `adapter_flatpak` is a later optional layer; do not make it a prerequisite for native providers.
 - Add adapters only after the provider catalog schema is stable and tested on fixtures.
 - Provider definitions include distro applicability, package name, app layer, version floor, proprietary flag, hardware requirements (GPU/Vulkan and driver, kernel, memory, disk), manual steps, and check references.
@@ -197,26 +199,26 @@ sources/
 
 - Human-readable output by default; `--json` outputs stable schema-tagged JSON for automation.
 - JSON reports and logs use sanitized evidence and never include raw home paths, usernames, hostnames, private addresses, MAC addresses, process arguments, environment values, or secret values.
-- Exit 0: success (all required checks PASS; WARN allowed only when no required check fails).
-- Exit 1: verification/check failure or policy refusal.
+- Exit 0: success (all required checks PASS; WARN allowed only when no required check fails and any required constraint probe or attestation is unexpired).
+- Exit 1: verification/check failure, policy refusal, or unmet required installer-owned constraint reported as a manual prerequisite gap before mutation.
 - Exit 2: usage, schema, or malformed manifest.
 - Exit 3: unsupported provider or ability on this distribution.
 - Exit 4: apply failure needing attention, with a resumable state report.
-- Every command supports `--help` and prints the tool version; no command reads stdin unless interactive review is explicitly invoked.
+- Every command supports `--help` and prints the tool version; commands are non-interactive unless an explicit interactive option is used. Only `intent secrets set` may read a secret value from redirected standard input or an explicitly interactive no-echo prompt, and `intent apply` may request terminal confirmation when `--yes` is absent; all other commands fail rather than block on stdin.
 
 ## Milestones
 
 ### M0 — Build skeleton and utility foundation
 
-- Add `.clang-format`, `sources/CMakeLists.txt`, `sources/main.cpp`, `scripts/program-build.sh`, and Makefile build/test wiring.
+- Add `.clang-format`, `sources/CMakeLists.txt`, `sources/main.cpp`, `scripts/program-build.sh`, Makefile `program-build` target, and `make test` wiring that preserves the existing site `build` target.
 - Implement `util/` text, filesystem, process argv execution, version, and JSON parser/writer with unit tests, fuzz or property tests, and explicit input-size and nesting limits.
-- Deliverable: `make build` produces `dataflow.out/build/bin/intent --version`; `make test` passes.
+- Deliverable: `make program-build` produces `dataflow.out/build/bin/intent --version`; `make test` passes.
 - Exit criteria: warnings-as-errors clean; no external runtime libraries; static-link check documented; parser limits and fuzz/property tests pass.
 
 ### M1 — Manifest core and validation
 
 - Implement `core/` model, schema, manifest read/write, canonical checksum, and `intent validate`.
-- Add round-trip, malformed JSON, duplicate-key, missing-field, unknown-schema, unknown-catalog, incompatible-catalog, unbacked-constraint, and expired-attestation tests.
+- Add round-trip, malformed JSON, duplicate-key, missing-field, unknown-schema, unknown-catalog, incompatible-catalog, unbacked-constraint, and attestation schema/lifecycle tests.
 - Add canonical JSON and checksum test vectors and a version-compatibility test matrix.
 - Create `dataflow.in/intent-v0-example.json` as a fixture derived from the host intent model.
 - Exit criteria: validate accepts the example and rejects malformed fixtures with exit 2, including unknown or incompatible versions and unenforceable required constraints.
@@ -233,7 +235,7 @@ sources/
 - Implement `discover/` probes and versioned rule catalog; add fixture host trees for Ubuntu, Fedora, and a minimal system, including desktop-entry, user-service, printer, and hardware fixtures.
 - `intent discover` emits proposed intents, evidence, confidence, and residue candidates without touching the host; it sanitizes output before writing and keeps raw evidence local and outside Git.
 - Add tests for privacy exclusions, opt-in usage evidence, output sanitization, hardware and desktop probes, missing tools, and rule matching.
-- Run a separate current-host discovery check declared with prerequisites and kept outside `make test`; its raw output stays outside Git.
+- Run a separate current-host discovery check declared with prerequisites and kept outside `make test` in an explicit live-state runner; its raw output stays outside Git.
 - Exit criteria: `make test` passes against sanitized fixtures with no host reads; the live-state current-host check produces reviewable redacted proposals and no files are changed.
 
 ### M3 — Provider catalog and planner
@@ -251,12 +253,12 @@ sources/
 - Add `intent secrets template`, `secrets check`, and `secrets set` with mode `0600` enforcement, atomic writes, no-value-output tests, and refusal of group/other-readable files.
 - Add a privilege and ownership test matrix for direct root and `sudo` invocation, including the secrets-file owner and mode refusals.
 - Add container/VM live-state tests kept outside `make test`; `make test` uses shims and never mutates the host.
-- Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, preflight refusal and file-template path or conflict violations leave zero mutations, a changed plan digest is refused, `--resume` continues a simulated partial apply, expired attestations and failed required probes exit nonzero, and no test prints or stores a real secret.
+- Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, preflight refusal and file-template path or conflict violations leave zero mutations, a changed plan digest is refused, `--resume` continues a simulated partial apply, expired attestations and failed required probes exit nonzero, attestation PASS/WARN/FAIL and renewal lifecycle tests pass, and no test prints or stores a real secret.
 
 ### M5 — Approval, export, and backup workflow
 
-- Add manifest canonicalization test vectors, checksum/signature verification, secret-reference validation, and `intent diff`.
-- Add the `intent-bundle/v1` offline bundle manifest format with schema version, creation date, manifest checksum, optional template path and checksum entries, optional package cache reference and checksum, and a transport note; secrets are never included.
+- Add manifest canonicalization test vectors, checksum verification, secret-reference validation, and `intent diff`; detached signature verification with an external `gpg`/`minisign` helper is deferred beyond v0 per OQ-06.
+- Add the `intent-bundle/v1` offline bundle manifest format with schema version, creation date, manifest checksum, optional template path and checksum entries, optional package cache reference and checksum, and a transport note; secrets are never included, and bundle encryption is an external wrapper with no keys embedded in the schema.
 - Add repository hygiene tests for ignored secret filenames, trackable secret-file detection, and sanitized export output; keep the publish leak gate clean.
 - Refine review workflow text output; add `intent review` only if editing a proposal file proves insufficient.
 - Exit criteria: export and import round-trip; tampered manifest/checksum is refused; secrets and raw personal paths never appear in output; secret-file permission or schema failures exit nonzero; sanitized manifests and reports pass the leak gate.
@@ -286,6 +288,9 @@ sources/
 
 - Unit tests cover JSON, manifest validation, checksum, rule matching, provider resolution, action rendering, sanitization, constraint checks, and probe parsing.
 - JSON parser tests include canonical writer round-trip, checksum test vectors, explicit input-size and nesting limits, and fuzz or property cases.
+- C++ unit tests built by CMake run through the project runner and are included in `make test` without replacing the existing suite.
+- Place portable tool tests in the reserved bands: `tests/10-19` for parsers, manifest, schema, and checksum; `tests/20-29` for catalog and provider resolution; `tests/30-49` for probe and action formats; `tests/60-79` for CLI and integration.
+- Keep live-state scripts in an explicit runner outside the `tests/*.sh` glob, under the `50-59` band, so `make test` never invokes them.
 - Fixture tests use fake host roots and shim executables; never read the real host in `make test`.
 - Shell/CLI tests run the built binary in `tests.out/<test-name>/` with sandboxed `HOME` and XDG paths.
 - Live-state tests (container/VM boots, package installs, and the M2 current-host discovery run) are separate and declare prerequisites; they are never part of `make test`.
@@ -302,7 +307,7 @@ sources/
 - Accidental personal data in proposals, manifests, reports, or logs: sanitize output by default, keep raw evidence local, test redaction, and run the publish leak gate.
 - Over-scoping into installer/backup/secrets: keep those boundaries explicit in the plan and docs.
 - Plaintext secrets exposure or loss: enforce `0600`/owner checks, atomic writes, redaction tests, no `argv`/environment/log leakage, repository ignore tests, and clear transport guidance; rotation is the user's recovery path.
-- Security of external manifests: typed actions/checks only, no arbitrary shell, explicit trust for opt-in commands, checksum/signature verification.
+- Security of external manifests: typed actions/checks only, no arbitrary shell, explicit trust for opt-in commands, checksum verification and optional external signature verification beyond v0.
 
 ## Definition of Done for the First Useful Release
 

@@ -63,15 +63,15 @@ This document defines how the intent configuration tool preserves secrets in a p
 
 - `intent apply` never escalates privileges itself; the administrator invokes it through `sudo` or as root.
 - When `SUDO_USER` or `SUDO_UID` identifies the invoking user, the loaded secrets file must be a regular file owned by that invoking user with mode `0600`.
-- When invoked directly as root without an invoking user, the secrets file must be a regular root-owned file with mode `0600` or an explicit root-provided path.
+- When invoked directly as root without an invoking user, the secrets file must be a regular root-owned file with mode `0600` at the default path or an explicit `--secrets-file` path.
 - Secret-bearing file-template actions set the target owner and mode before content is written, write through a `0600` temp file in the target directory, and never let a privileged apply create a world-readable or wrongly owned secret file.
-- User systemd service actions run in the invoking user's session with `systemctl --user`; when no user session is available, the action is reported as unsupported or manual rather than run in the wrong scope.
+- User systemd service actions drop privileges to the invoking user and preserve that user's `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS`; when the user session cannot be reached safely, the action is reported as unsupported or manual before mutation rather than run as root.
 
 ## Tool Commands and Integration
 
 - `intent secrets template --manifest intent.json --output intent-secrets.json` — create an empty template with declared IDs, mode `0600`, refusing to overwrite an existing file.
 - `intent secrets check --manifest intent.json --secrets-file PATH` — report schema validity, permissions, missing required IDs, and empty values without printing any secret value.
-- `intent secrets set --secrets-file PATH ID` — read one value from standard input or a no-echo prompt, update atomically, never accept the value in `argv`, and never print it.
+- `intent secrets set --secrets-file PATH ID` — read one value from redirected standard input or an explicitly interactive no-echo prompt, update atomically, never accept the value in `argv`, and never print it; redirected stdin is the non-interactive path and the prompt is used only when explicitly invoked.
 - `intent plan --manifest intent.json --secrets-file PATH` — report missing required secrets as plan gaps; no value is printed or written by planning.
 - `intent apply --manifest intent.json --secrets-file PATH` — load only referenced IDs, substitute values only into typed file-template actions, and force secret-bearing output files to mode `0600` unless the manifest explicitly declares a stricter policy.
 - Secret-bearing temp files use mode `0600` before content is written and replace the target atomically; undo records for secret-bearing targets report path and action only, and any protected backup outside the report stays mode `0600` and is never exported.

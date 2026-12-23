@@ -41,7 +41,7 @@ A single static binary with subcommands:
 
 - `intent discover [--interactive] [--format text|json] [--output FILE]` — read-only host probe, proposes intents with evidence, confidence, and residue candidates; writes nothing until confirmed.
 - `intent review` — optional text/TUI review of proposed intents; accept, reject, merge, add constraints, add provider preferences.
-- `intent export [--output FILE] [--git] [--offline-bundle FILE]` — writes the approved manifest; optional checksum/signature and offline bundle references; the separate plaintext secrets file is never included and is never encrypted by the tool.
+- `intent export [--output FILE] [--git] [--offline-bundle FILE]` — writes the approved manifest and checksum, plus an optional offline bundle reference; detached signature verification is deferred beyond v0 per OQ-06; the separate plaintext secrets file is never included and is never encrypted by the tool.
 - `intent plan [--manifest FILE] [--distro auto] [--root PATH] [--secrets-file PATH] [--json]` — resolves providers, detects conflicts, shows already-satisfied abilities, gaps, and manual steps; never mutates.
 - `intent apply [--manifest FILE] [--plan FILE] [--yes] [--dry-run] [--root PATH] [--secrets-file PATH] [--offline-bundle FILE] [--resume REPORT]` — performs preflight, executes the reviewed plan idempotently, delegates to distro package manager and native config tools, supports rollback/snapshot hooks, and resumes a recorded partial failure.
 - `intent check [--manifest FILE] [--secrets-file PATH] [--json]` — runs acceptance probes and reports PASS/WARN/FAIL against intents without printing secret values.
@@ -54,7 +54,8 @@ Design constraints for the binary:
 - Discovery, plan, check, export, and diff run unprivileged and need no daemon.
 - Apply is the only privileged command and must require explicit confirmation unless `--yes` is given in unattended provisioning.
 - Apply never escalates privileges itself; a privileged apply is invoked through `sudo` or as root.
-- Service actions declare system or user scope; user services use `systemctl --user` in the invoking user's session and report unsupported or manual when no user session is available.
+- Service actions declare system or user scope; user services run as the invoking user with that user's `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` through `systemctl --user`, and report unsupported or manual before mutation when the user session cannot be reached safely.
+- Only `intent secrets set` may read a secret value from redirected standard input or an explicitly interactive no-echo prompt, and `intent apply` may request terminal confirmation when `--yes` is absent; every other command fails rather than blocking on stdin.
 - Every command is idempotent and fail-closed; a missing provider is a reported gap, never a silent substitution.
 - No runtime dependency on Python, Node, jq, curl, or a desktop environment.
 - Use `/proc`, `/sys`, `/etc/os-release`, XDG files, and native package-manager queries; parse only stable interfaces, with a fallback when a tool is absent.
@@ -78,9 +79,14 @@ intents:
     required: true
     abilities:
       - id: build-c-cpp
-        checks: [cc --version, cmake --version, gtk4-demo --version]
+        checks:
+          - {type: binary-present, name: cc}
+          - {type: binary-present, name: cmake}
+          - {type: binary-present, name: gtk4-demo}
       - id: edit-code
-        checks: [code --version, nvim --version]
+        checks:
+          - {type: binary-present, name: code}
+          - {type: binary-present, name: nvim}
     preferences:
       editors: [vscode, neovim]
       forbid: [snap-only]
@@ -97,6 +103,14 @@ constraints:
   package_policy: distro-native-first
   encryption: required
   backup: required
+attestations:
+  - id: backup-drill-2026-12
+    constraint: backup
+    subject: encrypted backup and restore drill
+    owner: personal-laptop-owner
+    date: 2026-12-23
+    expires: 2027-03-23
+    evidence: restore-drill-2026-12-23
 secrets:
   - id: github_token
     purpose: GitHub CLI and repository access
@@ -116,7 +130,8 @@ Key properties:
 - Abilities are requirements; providers are suggestions, not the contract.
 - Checks are declarative evidence (built-in probe types plus parameters), not arbitrary shell snippets; a free-form command check requires an explicit policy opt-in.
 - Constraints capture policy: native-first, open-source, version floors, disk limits, privacy, offline, encryption, backup.
-- Every required constraint is enforceable: it maps to a typed probe or to an explicit owner attestation with subject, owner, date, expiry, and evidence reference; a required constraint with neither fails validation or blocks planning.
+- Every required constraint is enforceable: it maps to a typed probe or to an explicit owner attestation in the manifest `attestations` list with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`; a required constraint with neither fails validation or blocks planning.
+- Attestations default to 90 days from their date when no explicit expiry is supplied; check reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired, and renewal records a new date and expiry with `renewed_from` pointing to the prior attestation `id`.
 - Version compatibility: the manifest records manifest schema version and intent catalog version; the tool records tool version and provider catalog version in plan and apply provenance, and validation refuses an unknown schema, an incompatible intent catalog, or a manifest-pinned provider catalog version the binary cannot satisfy.
 - Secrets are IDs with purpose and required flags; values live in a separate plaintext secrets file outside Git and are never serialized into the manifest.
 - Data backups are separate references; the tool does not become a backup product.
@@ -191,11 +206,11 @@ Do not start at Level 3: it multiplies distro-specific work before the core mani
 
 ## Backup and Transport
 
-- Small and Git-friendly: `intent.json` plus optional checksum/signature, versioned in a repository or copied to a USB stick.
-- Offline bundle: `intent-bundle/v1` is a JSON manifest with schema version, creation date, manifest checksum, optional template path and checksum entries, optional package cache reference and checksum, and a transport note; large model/Steam/project data stays in the normal backup tool, and the secrets file is never a bundle member.
+- Small and Git-friendly: `intent.json` plus checksum, versioned in a repository or copied to a USB stick; detached signature verification is deferred beyond v0 per OQ-06.
+- Offline bundle: `intent-bundle/v1` is a JSON manifest with schema version, creation date, manifest checksum, optional template path and checksum entries, optional package cache reference and checksum, and a transport note; large model/Steam/project data stays in the normal backup tool, the secrets file is never a bundle member, external encryption wraps the transport container, and the schema embeds no keys or encrypted payload.
 - Secrets: export IDs only; the user saves a separate `intent-secrets.json` plaintext file with mode `0600` outside the repository and transports it by USB or another trusted medium. The tool never encrypts that file; never put its values in the manifest or repository. See `documents/10-secret-preservation-plan.md`.
-- Restore behavior: verify schema version, checksum/signature, target distro, and policy before planning; refuse unknown schema or mismatched constraints.
-- Provenance: record tool version, provider catalog version, distro release, and check results with each apply; keep history so the intent evolves safely.
+- Restore behavior: verify schema version, checksum, target distro, and policy before planning; refuse unknown schema or mismatched constraints; optional detached signature verification is deferred beyond v0 per OQ-06.
+- Provenance: record tool version, intent catalog version, provider catalog version, distro release, and check results with each apply; keep history so the intent evolves safely.
 
 ## Safety and Failure Model
 
@@ -212,8 +227,9 @@ Do not start at Level 3: it multiplies distro-specific work before the core mani
 - Never pipe remote scripts to a shell; verify downloads; install only from configured signed repos or checksummed artifacts.
 - Fail closed on policy violations: missing encryption/backup, missing required secret, insecure secrets-file permissions, unknown provider, or distro version outside support.
 - Required constraints fail closed: a typed probe must PASS or an unexpired owner attestation must exist; a missing, failed, or expired constraint check blocks planning and apply.
+- An unmet required installer-owned constraint such as encryption or backup is a policy refusal: `intent plan` and `intent apply` report it as a manual prerequisite gap and exit 1 before mutation; exit 3 remains for an unsupported provider or ability.
 - Secret values are loaded only from the explicit plaintext secrets file, never passed in `argv` or child environment, never written to logs or reports, and only written to typed protected output files.
-- Under `sudo`, the secrets file must be owned by the invoking user with mode `0600`; a direct root invocation requires a root-owned mode `0600` file or an explicit root-provided path.
+- Under `sudo`, the secrets file must be a regular file owned by the invoking user with mode `0600`; a direct root invocation requires the default or explicit `--secrets-file` path to be a regular root-owned file with mode `0600`.
 - Report partial failure with resumable state; do not mark an ability satisfied until its check passes.
 - Keep LLM assistance out of the apply path until verification is strong; LLM may draft manifests/providers, but human approval and acceptance checks remain authoritative (see `documents/06-intent-configuration-practices.md`).
 

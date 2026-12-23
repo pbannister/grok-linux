@@ -84,7 +84,7 @@ When an item is decided, update this document and write the outcome record under
 ### OQ-13 — Provider catalog updates
 
 - Question: is the provider catalog embedded in each binary, external, or both with a signed/supplemental update path?
-- Proposed default: embed a versioned catalog in the binary for v0; allow an explicit local override file for testing and future updates.
+- Proposed default: embed a versioned catalog in the binary for v0; allow an explicit local override file for testing and future updates. See OQ-23 for catalog version compatibility.
 - Impact: release cadence, determinism, offline behavior.
 
 ### OQ-14 — Application layer policy
@@ -139,13 +139,15 @@ When an item is decided, update this document and write the outcome record under
 ### OQ-22 — Constraint enforcement and attestations
 
 - Question: how are constraints such as encryption and backup enforced when no reliable typed probe exists?
-- Proposed default: required constraints map to a typed probe when one exists, such as `block-device-encrypted`; otherwise they require an explicit owner attestation with subject, owner, date, expiry, and evidence reference, and a missing, failed, or expired check fails closed.
+- Proposed default: required constraints map to a typed probe when one exists, such as `block-device-encrypted`; otherwise they require an explicit owner attestation in the manifest `attestations` list with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`.
+- Proposed default: attestations default to 90 days from `date` when expiry is omitted, reports PASS outside 14 days of expiry, WARN within 14 days, and FAIL when missing or expired, and renewal records a new date and expiry with `renewed_from` pointing to the prior `id`.
+- Proposed default: an unmet required installer-owned constraint such as encryption or backup is a policy refusal with exit 1 and a manual prerequisite gap before mutation, while exit 3 remains for an unsupported provider or ability.
 - Impact: schema, check types, apply refusal, and host verification.
 
 ### OQ-23 — Schema, catalog, and tool version compatibility
 
 - Question: how do manifest schema version, intent catalog version, provider catalog version, and tool version interact across upgrades?
-- Proposed default: validation checks manifest schema, intent catalog namespace and version, and any manifest-pinned provider catalog version; plan and apply provenance record tool version, intent catalog version, provider catalog version, and distro release; unknown or incompatible versions fail with exit 2 and a migration hint.
+- Proposed default: validation checks manifest schema, intent catalog namespace and version, and any manifest-pinned provider catalog version; `sources/data/intent_catalog.json` owns the intent catalog namespace and version and `sources/data/provider_catalog.json` owns the provider catalog version; plan and apply provenance record tool version, intent catalog version, provider catalog version, and distro release; unknown or incompatible versions fail with exit 2 and a migration hint. See OQ-13 for embedded versus external provider catalog updates.
 - Impact: validation, migrations, provenance, and offline workflow.
 
 ## Host Intent Questions
