@@ -118,10 +118,10 @@ Do not copy into this file automatically:
 
 ## Tests and Milestones
 
-- Unit tests: schema validation, permission checks, duplicate IDs, empty values, atomic write with `0600`, privilege and ownership checks for direct root and `sudo`, no value in error/log/output.
-- CLI tests: template creation, `secrets check` pass/fail, `secrets set` from stdin, refusal of insecure permissions, refusal to overwrite, redaction in JSON reports, and refusal of ambiguous ownership under `sudo`.
+- Unit tests: schema validation, permission checks, duplicate IDs, empty values, atomic write with `0600`, injected ownership and UID checks for direct root and `sudo` logic, no value in error/log/output.
+- CLI tests: template creation, `secrets check` pass/fail, `secrets set` from stdin, refusal of insecure permissions, refusal to overwrite, redaction in JSON reports, and refusal of ambiguous ownership under `sudo` using fixture metadata.
 - Security tests: a tracked-file scan rejects secret filenames; rendered site output contains no secrets-file path; leak gate remains clean.
-- These tests fit M4/M5 in `documents/08-cpp-implementation-plan.md`; no live secret copy is used in `make test`.
+- Real root and `sudo` ownership and mode checks are declared live-state tests outside `make test`; no live secret copy is used in `make test`.
 
 ## Limitations
 

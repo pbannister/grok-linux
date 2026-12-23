@@ -40,6 +40,8 @@ The tool decouples approved intent from any single distribution and must run wit
 - `INTENT-CONFIG-R031` — Discovery proposals and plan and apply provenance must record the discovery rule-catalog version and the identifiers of rules that fired.
 - `INTENT-CONFIG-R032` — Offline bundle templates must be checksum-verified and may populate only manifest-declared file-template actions within allowed roots; a bundle must not introduce actions or paths outside the approved manifest.
 - `INTENT-CONFIG-R033` — Static host fixtures must be synthetic or derived from sanitized inputs under `dataflow.in/`; live-state discovery must write raw evidence outside the repository and emit only sanitized output to an explicit path.
+- `INTENT-CONFIG-R034` — C++ build and unit-test verification in `make test` must be tool-gated: missing CMake or a C++ compiler reports `SKIP: missing tool: <tool>` without failing, builds inside the test's `tests.out/` directory, and does not require `make program-build` beforehand.
+- `INTENT-CONFIG-R035` — Privilege and ownership verification must run portable logic tests with injected metadata and fixture files under `make test`, while real root and `sudo` checks must be declared live-state tests outside `make test`.
 
 ## Behavior
 

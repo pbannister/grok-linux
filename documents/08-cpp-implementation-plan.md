@@ -34,6 +34,8 @@ This plan turns `documents/07-distribution-agnostic-intent-tool.md` into a C++17
 - Put the build definition in `sources/CMakeLists.txt` with `CMAKE_CXX_STANDARD 17` and `CMAKE_CXX_EXTENSIONS OFF`.
 - Build output goes under `dataflow.out/build/`, never in source directories; `make clean` removes it.
 - Add `scripts/program-build.sh` as the canonical build driver, expose it through a dedicated `make program-build` target, and include program build and unit tests in `make test` without replacing the existing site `build` target.
+- `scripts/program-build.sh` accepts an explicit output directory, defaulting to `dataflow.out/build/`, so tests can build inside their own `tests.out/<test-name>/` working directory.
+- C++ build and unit-test verification is tool-gated: when CMake or a C++ compiler is absent, the wrapper test reports `SKIP: missing tool: <tool>` without failing `make test`, and `make test` does not assume `make program-build` ran first.
 - Link release builds statically (`-static` where the toolchain permits; otherwise static libstdc++/libgcc plus a documented libc dependency).
 - Provide a check that the release binary has no dynamic dependencies (`ldd` reports "not a dynamic executable").
 - Keep `intent` as a single executable with static libraries for modules; no runtime data files outside the binary except user-provided manifests and optional catalogs.
@@ -212,6 +214,7 @@ sources/
 ### M0 — Build skeleton and utility foundation
 
 - Add `.clang-format`, `sources/CMakeLists.txt`, `sources/main.cpp`, `scripts/program-build.sh`, Makefile `program-build` target, and `make test` wiring that preserves the existing site `build` target.
+- Add the tool-gated C++ unit-test wrapper in a free `tests/60-79` slot; it builds inside `tests.out/<test-name>/build` and skips with the standard message when CMake or a C++ compiler is absent.
 - Implement `util/` text, filesystem, process argv execution, version, and JSON parser/writer with unit tests, fuzz or property tests, and explicit input-size and nesting limits.
 - Deliverable: `make program-build` produces `dataflow.out/build/bin/intent --version`; `make test` passes.
 - Exit criteria: warnings-as-errors clean; no external runtime libraries; static-link check documented; parser limits and fuzz/property tests pass.
@@ -252,7 +255,7 @@ sources/
 - Implement the full typed probe set: binary/version, package, system and user service, path/file, loopback port, desktop entry, MIME/default handler, XDG handler, GNOME extension, Flatpak, printer queue, hardware capability, memory, disk free, block-device encryption, and constraint attestation.
 - Support packages, system and user services, simple file templates, and attestation expiry checks for apt/dnf/systemd.
 - Add `intent secrets template`, `secrets check`, and `secrets set` with mode `0600` enforcement, atomic writes, no-value-output tests, and refusal of group/other-readable files.
-- Add a privilege and ownership test matrix for direct root and `sudo` invocation, including the secrets-file owner and mode refusals.
+- Add a privilege and ownership test matrix: portable unit tests inject ownership and UID metadata with ordinary fixture files; real root and `sudo` ownership and mode checks belong to a declared live-state test kept outside `make test`.
 - Add container/VM live-state tests kept outside `make test`; `make test` uses shims and never mutates the host.
 - Exit criteria: apply is idempotent on a disposable fixture, dry-run changes nothing, preflight refusal and file-template path or conflict violations leave zero mutations, a changed plan digest is refused, `--resume` continues a simulated partial apply, expired attestations and failed required probes exit nonzero, attestation PASS/WARN/FAIL and renewal lifecycle tests pass, and no test prints or stores a real secret.
 
@@ -289,13 +292,13 @@ sources/
 
 - Unit tests cover JSON, manifest validation, checksum, rule matching, provider resolution, action rendering, sanitization, constraint checks, and probe parsing.
 - JSON parser tests include canonical writer round-trip, checksum test vectors, explicit input-size and nesting limits, and fuzz or property cases.
-- C++ unit tests built by CMake run through the project runner and are included in `make test` without replacing the existing suite.
-- Place portable tool tests in the reserved bands: `tests/10-19` for parsers, manifest, schema, and checksum; `tests/20-29` for catalog and provider resolution; `tests/30-49` for probe and action formats; `tests/60-79` for CLI and integration.
+- C++ unit tests built by CMake run through the project runner and are included in `make test` without replacing the existing suite; the wrapper is tool-gated and skips with `SKIP: missing tool: <tool>` when CMake or a C++ compiler is absent.
+- Place portable tool tests in the reserved bands without colliding with existing tests: `tests/15-19` for parsers, manifest, schema, and checksum (existing `11`, `12`, and `14` occupy their slots); `tests/20-29` for catalog and provider resolution; `tests/30-49` for probe and action formats; `tests/60-79` for CLI, integration, and the tool-gated C++ unit-test wrapper.
 - Keep live-state scripts in an explicit runner outside the `tests/*.sh` glob, under the `50-59` band, so `make test` never invokes them.
 - Fixture tests use fake host roots and shim executables; never read the real host in `make test`.
 - Static host fixtures are synthetic or derived from sanitized inputs under `dataflow.in/`; raw host snapshots never enter the repository.
 - Shell/CLI tests run the built binary in `tests.out/<test-name>/` with sandboxed `HOME` and XDG paths.
-- Live-state tests (container/VM boots, package installs, and the M2 current-host discovery run) are separate and declare prerequisites; they are never part of `make test`.
+- Live-state tests (container/VM boots, package installs, real root and `sudo` ownership checks, and the M2 current-host discovery run) are separate and declare prerequisites; they are never part of `make test`.
 - Regression tests accompany every behavioral bug fix.
 - Each milestone's acceptance checks must be observable exit statuses or output, not prose judgments.
 
