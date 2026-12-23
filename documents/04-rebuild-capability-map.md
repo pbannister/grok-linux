@@ -28,6 +28,7 @@ The rebuild proceeds in order, and each gate must pass before the next phase sta
 2. **Ratify intent and policy.**
     - Confirm the intent model, open questions, feature requirements, package policy, and container policy.
     - Review low- and medium-confidence intents with the owner using the confirmation questions and optional privacy-preserving usage evidence in `documents/02-deducing-intent.md`.
+    - Record ratified decisions after human review as an outcome record under `records/` per `common.in/records/README.md`.
     - Gate: the owner accepts the intent baseline and the rebuild scope.
 3. **Run target experiments.**
     - Run the Home Manager/NixOS VM and Bluefin/bootc VM experiments against the same acceptance checks.

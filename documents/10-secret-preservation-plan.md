@@ -59,6 +59,14 @@ This document defines how the intent configuration tool preserves secrets in a p
 - Treat transport copies as sensitive: delete temporary copies, avoid cloud sync of the plaintext file, and rotate secrets if the medium is lost.
 - An external wrapper may encrypt the medium or archive containing the plaintext file; the tool neither requires nor implements that encryption.
 
+## Privilege and Ownership
+
+- `intent apply` never escalates privileges itself; the administrator invokes it through `sudo` or as root.
+- When `SUDO_USER` or `SUDO_UID` identifies the invoking user, the loaded secrets file must be a regular file owned by that invoking user with mode `0600`.
+- When invoked directly as root without an invoking user, the secrets file must be a regular root-owned file with mode `0600` or an explicit root-provided path.
+- Secret-bearing file-template actions set the target owner and mode before content is written, write through a `0600` temp file in the target directory, and never let a privileged apply create a world-readable or wrongly owned secret file.
+- User systemd service actions run in the invoking user's session with `systemctl --user`; when no user session is available, the action is reported as unsupported or manual rather than run in the wrong scope.
+
 ## Tool Commands and Integration
 
 - `intent secrets template --manifest intent.json --output intent-secrets.json` — create an empty template with declared IDs, mode `0600`, refusing to overwrite an existing file.
@@ -76,7 +84,7 @@ This document defines how the intent configuration tool preserves secrets in a p
 - Add repository ignore patterns for the secrets file and transport copies (for example `intent-secrets*.json` and `*.secrets.json`), and document that a template with IDs is not a secret.
 - Keep the secrets file outside Git history even in private repositories; if a value is ever committed, treat it as compromised and rotate it.
 - The existing publish leak gate must continue to pass; add a repository test in the implementation milestone that fails if a tracked file matches the secret filename patterns or if rendered site output contains a secret-file path.
-- `prompts/10-project.md` or the README privacy boundary should name the plaintext secrets file as off-limits content once the command exists.
+- The README privacy boundary names the plaintext secrets file and its transport copies as off-limits content for discovery, indexing, repository tasks, and publication.
 
 ## What to Preserve from This Host
 
@@ -110,8 +118,8 @@ Do not copy into this file automatically:
 
 ## Tests and Milestones
 
-- Unit tests: schema validation, permission checks, duplicate IDs, empty values, atomic write with `0600`, no value in error/log/output.
-- CLI tests: template creation, `secrets check` pass/fail, `secrets set` from stdin, refusal of insecure permissions, refusal to overwrite, redaction in JSON reports.
+- Unit tests: schema validation, permission checks, duplicate IDs, empty values, atomic write with `0600`, privilege and ownership checks for direct root and `sudo`, no value in error/log/output.
+- CLI tests: template creation, `secrets check` pass/fail, `secrets set` from stdin, refusal of insecure permissions, refusal to overwrite, redaction in JSON reports, and refusal of ambiguous ownership under `sudo`.
 - Security tests: a tracked-file scan rejects secret filenames; rendered site output contains no secrets-file path; leak gate remains clean.
 - These tests fit M4/M5 in `documents/08-cpp-implementation-plan.md`; no live secret copy is used in `make test`.
 

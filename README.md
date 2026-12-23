@@ -62,6 +62,7 @@ The directories and their purposes are listed in `common.in/prompts/01-contract.
 The host inventory is published with the project pages, so the repository must not contain credentials, keys, usernames, home-directory paths, private network addresses, or MAC addresses.
 Raw host observations stay outside the repository; documents summarize sanitized facts.
 Secret values live only in a separate plaintext `intent-secrets.json` file outside Git (see `documents/10-secret-preservation-plan.md`), never in the manifest or repository.
+Off-limits content: `intent-secrets.json` and its transport copies are never read by discovery, indexed, committed, or published; only an explicit task that names the secret workflow may touch its path or format.
 `make check` runs `scripts/leak-gate.sh` over `site.out/`.
 
 ## Project Settings

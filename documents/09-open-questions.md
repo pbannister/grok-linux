@@ -2,6 +2,7 @@
 
 Consolidated open questions for the distribution-agnostic intent tool and the host intent model, verified 2026-12-23.
 Each item has a proposed default so work can proceed if the human does not override it.
+When an item is decided, update this document and write the outcome record under `records/` after human review.
 
 ## Tool Decisions
 
@@ -26,7 +27,7 @@ Each item has a proposed default so work can proceed if the human does not overr
 ### OQ-04 — GUI and desktop acceptance checks
 
 - Question: how should checks verify desktop abilities without coupling to GNOME, KDE, or a headless host?
-- Proposed default: prefer binary/version, package, file, service, port, and XDG entry probes; run optional desktop-session probes only when a session exists and report `UNKNOWN` or `WARN` otherwise.
+- Proposed default: prefer binary/version, package, system and user service, file, loopback port, desktop entry, MIME/default handler, GNOME extension, printer queue, hardware capability, and disk probes; run optional desktop-session probes only when a session exists and report `UNKNOWN` or `WARN` otherwise.
 - Impact: check schema and provider acceptance quality.
 
 ### OQ-05 — First supported distributions
@@ -58,7 +59,8 @@ Each item has a proposed default so work can proceed if the human does not overr
 ### OQ-09 — Discovery privacy allowlist
 
 - Question: which host surfaces may discovery inspect by default?
-- Proposed default: OS, package databases, desktop entries, systemd units, listening sockets, hardware files, and named config paths; never browser history, shell history, browser profiles, document contents, environment values, or secret files.
+- Proposed default: OS, package databases, desktop entries, systemd units, listening sockets, hardware files, and named config paths; never browser history, shell history, browser profiles, document contents, environment values, process argument lists, or secret files.
+- Proposed default: discovery output is sanitized before writing or display, and raw evidence stays local and outside the repository.
 - Impact: discovery rules, privacy boundary, user trust.
 
 ### OQ-10 — Residue classification and rule governance
@@ -133,6 +135,18 @@ Each item has a proposed default so work can proceed if the human does not overr
 - Question: how do exported manifests keep intent and ability identifiers portable across hosts?
 - Proposed default: use a versioned catalog of namespaced slug IDs such as `development-workstation` and `parametric-cad` as the manifest identity, keep host-local `INTENT-*` labels as optional aliases only, record the catalog namespace and version in the manifest, and refuse an unknown or incompatible catalog version with a migration hint instead of guessing.
 - Impact: manifest schema, discovery catalog, migration, and provider catalog compatibility.
+
+### OQ-22 — Constraint enforcement and attestations
+
+- Question: how are constraints such as encryption and backup enforced when no reliable typed probe exists?
+- Proposed default: required constraints map to a typed probe when one exists, such as `block-device-encrypted`; otherwise they require an explicit owner attestation with subject, owner, date, expiry, and evidence reference, and a missing, failed, or expired check fails closed.
+- Impact: schema, check types, apply refusal, and host verification.
+
+### OQ-23 — Schema, catalog, and tool version compatibility
+
+- Question: how do manifest schema version, intent catalog version, provider catalog version, and tool version interact across upgrades?
+- Proposed default: validation checks manifest schema, intent catalog namespace and version, and any manifest-pinned provider catalog version; plan and apply provenance record tool version, intent catalog version, provider catalog version, and distro release; unknown or incompatible versions fail with exit 2 and a migration hint.
+- Impact: validation, migrations, provenance, and offline workflow.
 
 ## Host Intent Questions
 

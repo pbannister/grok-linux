@@ -53,6 +53,8 @@ Design constraints for the binary:
 
 - Discovery, plan, check, export, and diff run unprivileged and need no daemon.
 - Apply is the only privileged command and must require explicit confirmation unless `--yes` is given in unattended provisioning.
+- Apply never escalates privileges itself; a privileged apply is invoked through `sudo` or as root.
+- Service actions declare system or user scope; user services use `systemctl --user` in the invoking user's session and report unsupported or manual when no user session is available.
 - Every command is idempotent and fail-closed; a missing provider is a reported gap, never a silent substitution.
 - No runtime dependency on Python, Node, jq, curl, or a desktop environment.
 - Use `/proc`, `/sys`, `/etc/os-release`, XDG files, and native package-manager queries; parse only stable interfaces, with a fallback when a tool is absent.
@@ -114,6 +116,8 @@ Key properties:
 - Abilities are requirements; providers are suggestions, not the contract.
 - Checks are declarative evidence (built-in probe types plus parameters), not arbitrary shell snippets; a free-form command check requires an explicit policy opt-in.
 - Constraints capture policy: native-first, open-source, version floors, disk limits, privacy, offline, encryption, backup.
+- Every required constraint is enforceable: it maps to a typed probe or to an explicit owner attestation with subject, owner, date, expiry, and evidence reference; a required constraint with neither fails validation or blocks planning.
+- Version compatibility: the manifest records manifest schema version and intent catalog version; the tool records tool version and provider catalog version in plan and apply provenance, and validation refuses an unknown schema, an incompatible intent catalog, or a manifest-pinned provider catalog version the binary cannot satisfy.
 - Secrets are IDs with purpose and required flags; values live in a separate plaintext secrets file outside Git and are never serialized into the manifest.
 - Data backups are separate references; the tool does not become a backup product.
 
@@ -149,6 +153,7 @@ Discovery must deduce intent, not merely snapshot packages.
 - Privacy: never read browser history, shell history, browser profiles, key material, document contents, environment variables, process argument lists, or personal files by default. Offer opt-in probes only with clear labels.
 - Usage evidence is opt-in and privacy-preserving: the owner may run explicit probes for package install dates, file access or modification times, recent project markers, service or timer activity, printer job history, and preset or model access, and discovery labels it separately from installed-state evidence.
 - Discovery and confirmation record which evidence came from installed state, which came from opted-in usage checks, and which came from the owner interview, without exposing raw personal data.
+- Before writing or displaying discovery output, proposals, manifests, or reports, sanitize the content: replace home paths with `~`, omit usernames, hostnames, private network addresses, MAC addresses, process arguments, environment values, and secret-like values; raw evidence stays local and outside the repository unless explicitly requested.
 - Output is reviewable text/JSON; confirmation is the approval gate.
 
 The discoverer can start as a curated rule set over the existing probe set, then grow with user-contributed rules and distribution adapters.
@@ -157,7 +162,8 @@ The discoverer can start as a curated rule set over the existing probe set, then
 
 The key abstraction is a provider graph over abilities.
 
-- Each ability has providers with metadata: distro support, package names, install mechanism (native, Flatpak, Homebrew, AppImage, containers, source), version floors, proprietary flag, manual steps, check command.
+- Each ability has providers with metadata: distro support, package names, install mechanism (native, Flatpak, Homebrew, AppImage, containers, source), version floors, proprietary flag, hardware requirements (GPU/Vulkan and driver, kernel, memory, disk), manual steps, and check references.
+- The planner checks hardware requirements against host probes and reports an unsupported or manual gap instead of planning a provider whose hardware requirement fails.
 - Adapters translate abstract actions to native tools:
     - package managers: apt, dnf, pacman, zypper, apk, nix
     - app layers: Flatpak, Homebrew, Nix, AppImage, containers
@@ -186,7 +192,7 @@ Do not start at Level 3: it multiplies distro-specific work before the core mani
 ## Backup and Transport
 
 - Small and Git-friendly: `intent.json` plus optional checksum/signature, versioned in a repository or copied to a USB stick.
-- Offline bundle: manifest + optional dotfiles/templates + optional package payload/cache references, checksummed and optionally encrypted; large model/Steam/project data stays in the normal backup tool.
+- Offline bundle: `intent-bundle/v1` is a JSON manifest with schema version, creation date, manifest checksum, optional template path and checksum entries, optional package cache reference and checksum, and a transport note; large model/Steam/project data stays in the normal backup tool, and the secrets file is never a bundle member.
 - Secrets: export IDs only; the user saves a separate `intent-secrets.json` plaintext file with mode `0600` outside the repository and transports it by USB or another trusted medium. The tool never encrypts that file; never put its values in the manifest or repository. See `documents/10-secret-preservation-plan.md`.
 - Restore behavior: verify schema version, checksum/signature, target distro, and policy before planning; refuse unknown schema or mismatched constraints.
 - Provenance: record tool version, provider catalog version, distro release, and check results with each apply; keep history so the intent evolves safely.
@@ -205,7 +211,9 @@ Do not start at Level 3: it multiplies distro-specific work before the core mani
 - Before mutation, take a snapshot or record an explicit undo plan for modified files/services; package-manager rollback is distro-dependent, so state the limit honestly.
 - Never pipe remote scripts to a shell; verify downloads; install only from configured signed repos or checksummed artifacts.
 - Fail closed on policy violations: missing encryption/backup, missing required secret, insecure secrets-file permissions, unknown provider, or distro version outside support.
+- Required constraints fail closed: a typed probe must PASS or an unexpired owner attestation must exist; a missing, failed, or expired constraint check blocks planning and apply.
 - Secret values are loaded only from the explicit plaintext secrets file, never passed in `argv` or child environment, never written to logs or reports, and only written to typed protected output files.
+- Under `sudo`, the secrets file must be owned by the invoking user with mode `0600`; a direct root invocation requires a root-owned mode `0600` file or an explicit root-provided path.
 - Report partial failure with resumable state; do not mark an ability satisfied until its check passes.
 - Keep LLM assistance out of the apply path until verification is strong; LLM may draft manifests/providers, but human approval and acceptance checks remain authoritative (see `documents/06-intent-configuration-practices.md`).
 
