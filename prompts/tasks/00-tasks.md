@@ -1,3 +1,6 @@
 # Task Index
 
 - `01-site-build-implement.md` — Implement the Site Build feature.
+- `02-intent-configuration-build-skeleton.md` — Implement M0 build skeleton and utility foundation.
+- `03-intent-configuration-manifest-core.md` — Implement M1 manifest core and validation.
+- `04-intent-configuration-vertical-slice.md` — Implement M1.5 manifest-to-check vertical slice.
