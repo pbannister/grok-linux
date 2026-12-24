@@ -26,7 +26,7 @@ Requirements: `prompts/features/04-intent-configuration-tool.md`.
 * [x] M3 — Provider catalog and planner: embedded and override catalog validation, apt and dnf adapters, stable action IDs, `intent plan --json` with `intent-plan/v1`, hardware requirement checks, fixture tests.
 * [x] M4 — Apply and check MVP: typed actions, confirmation, dry-run, lock, `intent-report/v1` and resume validation, default and explicit report paths, `intent check` probes with expiry/clock checks, protected secret-bearing file output, disposable VM/container tests.
 * [x] M5 — Approval, export, and backup workflow: canonical manifest, export/import checksum, `intent-bundle/v1` offline bundle format and template trust, plaintext secrets file template/check/set and permission/redaction tests, `intent diff`; detached signatures deferred beyond v0.
-* [ ] M6 — Minimal-dependency bootstrap: static release binary verification, USB bootstrap, `scripts/program-install.sh`, `--root` experiment.
+* [x] M6 — Minimal-dependency bootstrap: static release binary verification, USB bootstrap, `scripts/program-install.sh`, `--root` experiment.
 * [ ] M7 — Distribution breadth: Arch and openSUSE adapters, optional Flatpak/Nix/chezmoi backends, distro fixture sweep.
 * [ ] M8 — Drift checks and stabilization: read-only check timer example, failure hardening, declared JSON schema freeze (`intent-*` and file formats), support matrix.
 
@@ -60,3 +60,4 @@ See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent q
 * [x] Implement M3 provider catalog overrides, native-first plan resolution, hardware checks, and planner fixture tests (2026-12-23).
 * [x] Implement M4 typed probes, constraint expiry checks, apply reports/locks/resume, and plaintext secrets commands (2026-12-23).
 * [x] Implement M5 canonical export/import, offline bundle trust, diff reporting, and secret-hygiene tests (2026-12-23).
+* [x] Implement M6 static release staging and checksum-verified minimal bootstrap (2026-12-23).

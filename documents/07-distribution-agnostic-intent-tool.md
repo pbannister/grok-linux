@@ -209,6 +209,9 @@ Recommended bootstrapping levels:
 4. **Level 3 — installer integration.** Export generated answer files/scripts for autoinstall, Kickstart, Ignition/Combustion, or NixOS/disko so base install and intent apply are one boot.
 5. **Optional — drift service.** A systemd timer runs `intent check` read-only; apply remains human-approved until trust is established.
 
+- `program-release.sh` — stage a static release binary and its `intent.sha256` sidecar. Never prompts or reads stdin; the sidecar contains only the 64 lowercase hex digits plus one newline.
+- `program-install.sh` — install a local release binary into `PREFIX/bin` after strict sidecar and SHA-256 verification; fails closed and never prompts.
+
 Do not start at Level 3: it multiplies distro-specific work before the core manifest, adapter, and acceptance model is proven.
 
 ## Backup and Transport
