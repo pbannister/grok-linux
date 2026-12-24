@@ -12,3 +12,4 @@
 - `10-intent-configuration-distribution-breadth.md` — Implement M7 distribution breadth.
 - `11-intent-configuration-drift-stabilization.md` — Implement M8 drift checks and stabilization.
 - `12-host-backup-restore-gate.md` — Run the host backup and restore gate (awaiting ratification).
+- `13-host-cleanup.md` — Execute the reviewed low-risk host cleanup.
