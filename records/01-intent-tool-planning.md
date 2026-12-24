@@ -28,3 +28,7 @@ The repository was published to GitHub and its pages were published through the 
 - `ba422c1` docs: remove a private project reference
 - `6f44b63` docs: record ratification and draft implementation tasks
 - Homelab registry commit `e328a0a` feat: register grok-linux project pages
+
+## Corrections
+
+- 2026-12-24: The GitHub repository was renamed from `pbannister/grok-linux` to `pbannister/linux-engram`; the local `origin` remote uses the new URL.

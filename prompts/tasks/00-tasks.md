@@ -20,3 +20,5 @@
 - `18-project-closeout.md` — Refresh project status and close out the episode.
 - `19-omarchy-target-support.md` — Support Omarchy as an Arch-based target.
 - `20-intent-tool-howto-docs.md` — Add concise intent-tool How-To documents.
+- `21-rename-executable-linux-engram.md` — Rename executable to linux-engram.
+- `22-rename-github-repository.md` — Rename GitHub repository to linux-engram.

@@ -20,12 +20,12 @@ Plan: `documents/08-cpp-implementation-plan.md`.
 Requirements: `prompts/features/04-intent-configuration-tool.md`.
 
 * [x] M0 — C++ build skeleton: `.clang-format`, CMake, `make program-build`, static build script, tool-gated C++ test wrapper, CLI help/version, UTC clock, JSON/file/process utilities, static binary check.
-* [x] M1 — Manifest core: `intent/v0` model, catalog and rule-catalog provenance, attestation validation, schema validation, canonical checksum, `intent validate`, example fixture.
-* [x] M1.5 — Manifest-to-check vertical slice: narrow `intent plan --json`, typed `intent check`, and `intent apply --dry-run` on Ubuntu and Fedora fixtures.
+* [x] M1 — Manifest core: `intent/v0` model, catalog and rule-catalog provenance, attestation validation, schema validation, canonical checksum, `linux-engram validate`, example fixture.
+* [x] M1.5 — Manifest-to-check vertical slice: narrow `linux-engram plan --json`, typed `linux-engram check`, and `linux-engram apply --dry-run` on Ubuntu and Fedora fixtures.
 * [x] M2 — Read-only discovery: host/package/desktop/service/hardware probes, rule catalog and fired-rule provenance, sanitized evidence/confidence/residue output, privacy tests, live-state current-host check.
-* [x] M3 — Provider catalog and planner: embedded and override catalog validation, apt and dnf adapters, stable action IDs, `intent plan --json` with `intent-plan/v1`, hardware requirement checks, fixture tests.
-* [x] M4 — Apply and check MVP: typed actions, confirmation, dry-run, lock, `intent-report/v1` and resume validation, default and explicit report paths, `intent check` probes with expiry/clock checks, protected secret-bearing file output, disposable VM/container tests.
-* [x] M5 — Approval, export, and backup workflow: canonical manifest, export/import checksum, `intent-bundle/v1` offline bundle format and template trust, plaintext secrets file template/check/set and permission/redaction tests, `intent diff`; detached signatures deferred beyond v0.
+* [x] M3 — Provider catalog and planner: embedded and override catalog validation, apt and dnf adapters, stable action IDs, `linux-engram plan --json` with `intent-plan/v1`, hardware requirement checks, fixture tests.
+* [x] M4 — Apply and check MVP: typed actions, confirmation, dry-run, lock, `intent-report/v1` and resume validation, default and explicit report paths, `linux-engram check` probes with expiry/clock checks, protected secret-bearing file output, disposable VM/container tests.
+* [x] M5 — Approval, export, and backup workflow: canonical manifest, export/import checksum, `intent-bundle/v1` offline bundle format and template trust, plaintext secrets file template/check/set and permission/redaction tests, `linux-engram diff`; detached signatures deferred beyond v0.
 * [x] M6 — Minimal-dependency bootstrap: static release binary verification, USB bootstrap, `scripts/program-install.sh`, `--root` experiment.
 * [x] M7 — Distribution breadth: Arch and openSUSE adapters, optional Flatpak/Nix/chezmoi backends, distro fixture sweep.
 * [x] M8 — Drift checks and stabilization: read-only check timer example, failure hardening, declared JSON schema freeze (`intent-*` and file formats), support matrix.
@@ -34,7 +34,7 @@ Requirements: `prompts/features/04-intent-configuration-tool.md`.
 
 * [x] Make `json_value_o` copy nested arrays and objects by value instead of sharing mutable pointers.
 * [x] Validate an optional manifest `provider_catalog` pin against the embedded provider catalog.
-* [x] Make `intent check` honor the `required` flag for exit status and overall report status.
+* [x] Make `linux-engram check` honor the `required` flag for exit status and overall report status.
 
 ## Host Open Questions
 
@@ -51,6 +51,8 @@ See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent q
 * [x] Run NixOS/Home Manager VM and Bluefin DX/bootc headless configuration experiments against the shared acceptance smoke checks (2026-12-24).
 * [x] Add Omarchy as a supported Arch-based `pacman` target (2026-12-24).
 * [x] Add concise general, capture, and apply How-To documents (2026-12-24).
+* [x] Rename the executable from `intent` to `linux-engram` (2026-12-24).
+* [x] Rename the GitHub repository to `linux-engram` and update the remote (2026-12-24).
 * [x] Capture the host configuration inventory in `documents/01-host-configuration-inventory.md` (verified 2026-12-23).
 * [x] Deduce and document the intent model in `documents/02-deducing-intent.md` (2026-12-23).
 * [x] Inventory component fit, cleanup candidates, and alternatives in `documents/03-component-fit-inventory.md` (2026-12-23).
