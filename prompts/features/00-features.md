@@ -4,6 +4,7 @@
 
 - `01-site-build.md` — Site Build: generates `site.out/` from `site.in/`.
 - `04-intent-configuration-tool.md` — Intent Configuration Tool: C++ discovery, manifest, planning, apply, and verification tool.
+- `05-desktop-tool.md` — Desktop Tool: browse, compose, and edit engrams through the CLI.
 
 ## Shared Features (`common.in/prompts/features/`)
 

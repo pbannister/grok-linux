@@ -3,6 +3,13 @@
 Each entry defines a term. Where a rule applies, the entry names the
 authoritative file; the glossary never states a rule.
 
+## Engram
+
+- An intent-based configuration document represented by a manifest.
+- A draft is an editable, unapproved version of an engram.
+- A selection identifies the intents and abilities chosen for a draft.
+- A collection groups engrams in the desktop library.
+
 ## Semantic-sort naming
 
 - The naming convention described in `common.in/prompts/flavors/01-semantic-sort-naming.md`.

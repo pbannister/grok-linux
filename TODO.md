@@ -51,6 +51,21 @@ Proposed order and [acceptance checks](documents/16-tool-improvement-backlog.md)
 * [x] Validate an optional manifest `provider_catalog` pin against the embedded provider catalog.
 * [x] Make `linux-engram check` honor the `required` flag for exit status and overall report status.
 
+## Desktop Tool
+
+Review the [desktop requirements](prompts/features/05-desktop-tool.md) and [milestone acceptance checks](documents/20-desktop-implementation-plan.md).
+The proposed first release covers D0 through D3.
+
+* [ ] Review the [design and XDG conventions](documents/17-desktop-tool-design.md), [interface](documents/18-desktop-interface-design.md), and [CLI extensions](documents/19-desktop-command-integration.md).
+* [ ] D0 — Build the optional desktop application, asynchronous CLI adapter, and isolated XDG tests.
+* [ ] D1 — Browse selected engrams, search their contents, and show CLI validation results.
+* [ ] D2 — Edit structured fields and JSON with undo, draft recovery, and safe Save As.
+* [ ] D3 — Compose selected intents and abilities through the CLI and review conflicts before saving.
+* [ ] D4 — Review discovery proposals, approve drafts, and import and export verified engrams.
+* [ ] D5 — Compare distribution plans and display check results and drift.
+* [ ] D6 — Review privileges and gate apply on reviewed plans, interruption recovery, and post-apply checks.
+* [ ] D7 — Package the desktop tool and verify XDG desktop integration, accessibility, and distribution compatibility.
+
 ## Host Open Questions
 
 See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent questions on telephony, Nix, ROCm, multilingual input, Wine, and OVS/LXC.

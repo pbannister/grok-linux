@@ -30,5 +30,9 @@ Do not rename or duplicate one without an explicit task.
 - `14-capture-howto-by-distribution.md` — concise capture guide and distribution differences for Ubuntu, Fedora, Arch, Omarchy, and openSUSE.
 - `15-apply-howto-by-distribution.md` — concise apply guide and distribution differences for Ubuntu, Fedora, Arch, Omarchy, and openSUSE.
 - `16-tool-improvement-backlog.md` — prioritized follow-up improvements and acceptance checks for the intent tool.
+- [17-desktop-tool-design.md](17-desktop-tool-design.md) — architecture and XDG conventions.
+- [18-desktop-interface-design.md](18-desktop-interface-design.md) — user workflows and document states.
+- [19-desktop-command-integration.md](19-desktop-command-integration.md) — available commands and proposed CLI extensions.
+- [20-desktop-implementation-plan.md](20-desktop-implementation-plan.md) — delivery order and acceptance checks.
 
 When you add a document, add it here.
