@@ -31,16 +31,16 @@ fi
 DIRECTORY_TEST="$DIRECTORY_REPOSITORY/tests.out/53-distro-sweep-live"
 rm -rf "$DIRECTORY_TEST"
 mkdir -p "$DIRECTORY_TEST"
-FILE_BINARY="$DIRECTORY_TEST/intent"
+FILE_BINARY="$DIRECTORY_TEST/linux-engram"
 sh "$DIRECTORY_REPOSITORY/scripts/program-release.sh" >/dev/null
-cp "$DIRECTORY_REPOSITORY/dataflow.out/release/intent" "$FILE_BINARY"
-cp "$DIRECTORY_REPOSITORY/dataflow.out/release/intent.sha256" "$FILE_BINARY.sha256"
+cp "$DIRECTORY_REPOSITORY/dataflow.out/release/linux-engram" "$FILE_BINARY"
+cp "$DIRECTORY_REPOSITORY/dataflow.out/release/linux-engram.sha256" "$FILE_BINARY.sha256"
 chmod 755 "$FILE_BINARY"
 
 for image in $INTENT_SWEEP_IMAGES; do
     echo "53-distro-sweep-live: checking $image"
-    "$RUNTIME" run --rm -v "$FILE_BINARY:/usr/local/bin/intent:ro" "$image" \
-        /usr/local/bin/intent --version >/dev/null
+    "$RUNTIME" run --rm -v "$FILE_BINARY:/usr/local/bin/linux-engram:ro" "$image" \
+        /usr/local/bin/linux-engram --version >/dev/null
 done
 
 rm -rf "$DIRECTORY_TEST"

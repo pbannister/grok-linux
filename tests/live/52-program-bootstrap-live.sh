@@ -28,11 +28,11 @@ if ! output_release=$(DIRECTORY_BUILD="$DIRECTORY_BUILD" DIRECTORY_RELEASE="$DIR
     printf '%s\n' "$output_release" >&2
     fail_test '52-program-bootstrap-live' 'release build failed'
 fi
-if ! output_version=$(env -i PATH=/usr/bin:/bin "$DIRECTORY_RELEASE/intent" --version); then
+if ! output_version=$(env -i PATH=/usr/bin:/bin "$DIRECTORY_RELEASE/linux-engram" --version); then
     fail_test '52-program-bootstrap-live' 'release binary failed in minimal environment'
 fi
 case "$output_version" in
-    intent\ *) ;;
+    linux-engram\ *) ;;
     *) fail_test '52-program-bootstrap-live' "unexpected version output: $output_version" ;;
 esac
 test_output_cleanup "$DIRECTORY_TEST"

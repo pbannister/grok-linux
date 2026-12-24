@@ -24,7 +24,7 @@ fi
 
 DIRECTORY_TEST=$(test_output_directory)
 DIRECTORY_BUILD="$DIRECTORY_TEST/build"
-FILE_BINARY="$DIRECTORY_BUILD/bin/intent"
+FILE_BINARY="$DIRECTORY_BUILD/bin/linux-engram"
 
 if ! output_build=$(sh "$PROJECT_ROOT/scripts/program-build.sh" "$DIRECTORY_BUILD" 2>&1); then
     printf '%s\n' "$output_build" >&2

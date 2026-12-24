@@ -33,8 +33,8 @@ This document freezes the `intent/v0` manifest and the first-release machine-rea
 
 ## Read-Only Drift Timer
 
-`scripts/intent-check-timer.service` and `scripts/intent-check-timer.timer` are user-systemd examples for a read-only periodic `intent check --json` run.
-They never call `intent apply`; drift results stay in the journal until a human reviews and approves an apply.
+`scripts/intent-check-timer.service` and `scripts/intent-check-timer.timer` are user-systemd examples for a read-only periodic `linux-engram check --json` run.
+They never call `linux-engram apply`; drift results stay in the journal until a human reviews and approves an apply.
 
 ## Known Limitations
 

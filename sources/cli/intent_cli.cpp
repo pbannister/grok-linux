@@ -27,7 +27,7 @@ namespace intent {
 
 namespace {
 
-const char* const A_USAGE = "Usage: intent <command> [options]\n"
+const char* const A_USAGE = "Usage: linux-engram <command> [options]\n"
                             "\n"
                             "Commands:\n"
                             "  discover    Propose intents from the host (read-only).\n"
@@ -45,7 +45,7 @@ const char* const A_USAGE = "Usage: intent <command> [options]\n"
                             "  --version, -V    Show the tool version.\n";
 
 const char* const A_DISCOVER_USAGE =
-    "Usage: intent discover [--root PATH] [--format text|json] [--json] [--output FILE]\n"
+    "Usage: linux-engram discover [--root PATH] [--format text|json] [--json] [--output FILE]\n"
     "\n"
     "Options:\n"
     "  --root PATH       Host root to inspect (default: /).\n"
@@ -55,7 +55,7 @@ const char* const A_DISCOVER_USAGE =
     "  --help, -h        Show this help.\n";
 
 const char* const A_VALIDATE_USAGE =
-    "Usage: intent validate [--manifest FILE] [--provider-catalog FILE] [--json]\n"
+    "Usage: linux-engram validate [--manifest FILE] [--provider-catalog FILE] [--json]\n"
     "\n"
     "Options:\n"
     "  --manifest FILE        Manifest path.\n"
@@ -64,7 +64,7 @@ const char* const A_VALIDATE_USAGE =
     "  --help, -h             Show this help.\n";
 
 const char* const A_EXPORT_USAGE =
-    "Usage: intent export [--manifest FILE] [--output FILE] [--checksum FILE]\n"
+    "Usage: linux-engram export [--manifest FILE] [--output FILE] [--checksum FILE]\n"
     "                     [--offline-bundle FILE] [--provider-catalog FILE]\n"
     "\n"
     "Options:\n"
@@ -75,7 +75,7 @@ const char* const A_EXPORT_USAGE =
     "  --provider-catalog FILE  Provider catalog override.\n";
 
 const char* const A_IMPORT_USAGE =
-    "Usage: intent import [--input FILE] [--checksum FILE] [--output FILE]\n"
+    "Usage: linux-engram import [--input FILE] [--checksum FILE] [--output FILE]\n"
     "                     [--provider-catalog FILE] [--json]\n"
     "\n"
     "Options:\n"
@@ -86,7 +86,7 @@ const char* const A_IMPORT_USAGE =
     "  --json                   Emit intent-import/v1 JSON.\n";
 
 const char* const A_DIFF_USAGE =
-    "Usage: intent diff [--manifest FILE] [--root PATH] [--today DATE] [--json]\n"
+    "Usage: linux-engram diff [--manifest FILE] [--root PATH] [--today DATE] [--json]\n"
     "\n"
     "Options:\n"
     "  --manifest FILE   Manifest path.\n"
@@ -95,7 +95,7 @@ const char* const A_DIFF_USAGE =
     "  --json            Emit intent-diff/v1 JSON.\n";
 
 const char* const A_PLAN_USAGE =
-    "Usage: intent plan [--manifest FILE] [--distro auto|DISTRO] [--root PATH]\n"
+    "Usage: linux-engram plan [--manifest FILE] [--distro auto|DISTRO] [--root PATH]\n"
     "                   [--provider-catalog FILE] [--today DATE] [--json]\n"
     "\n"
     "Options:\n"
@@ -108,7 +108,7 @@ const char* const A_PLAN_USAGE =
     "  --json                   Emit intent-plan/v1 JSON.\n";
 
 const char* const A_CHECK_USAGE =
-    "Usage: intent check [--manifest FILE] [--root PATH] [--today DATE] [--json]\n"
+    "Usage: linux-engram check [--manifest FILE] [--root PATH] [--today DATE] [--json]\n"
     "\n"
     "Options:\n"
     "  --manifest FILE   Manifest path.\n"
@@ -117,7 +117,7 @@ const char* const A_CHECK_USAGE =
     "  --json            Emit intent-check/v1 JSON.\n";
 
 const char* const A_APPLY_USAGE =
-    "Usage: intent apply [--manifest FILE] [--distro auto|DISTRO] [--root PATH]\n"
+    "Usage: linux-engram apply [--manifest FILE] [--distro auto|DISTRO] [--root PATH]\n"
     "                    [--provider-catalog FILE] [--today DATE] [--dry-run] [--yes]\n"
     "                    [--secrets-file PATH] [--report FILE] [--resume REPORT] [--json]\n"
     "\n"
@@ -136,7 +136,7 @@ const char* const A_APPLY_USAGE =
     "  --json                   Emit intent-report/v1 JSON.\n";
 
 const char* const A_SECRETS_USAGE =
-    "Usage: intent secrets template|check|set [options]\n"
+    "Usage: linux-engram secrets template|check|set [options]\n"
     "\n"
     "Options:\n"
     "  --manifest FILE          Manifest path.\n"
@@ -188,7 +188,7 @@ int run_discover(int i_argument_count, char** p_arguments) {
         const std::string s_argument = p_arguments[i_index];
         if ("--root" == s_argument || "--format" == s_argument || "--output" == s_argument) {
             if (i_argument_count <= i_index + 1) {
-                std::cerr << "intent: " << s_argument << " requires a value\n";
+                std::cerr << "linux-engram: " << s_argument << " requires a value\n";
                 return 2;
             }
             ++i_index;
@@ -212,16 +212,16 @@ int run_discover(int i_argument_count, char** p_arguments) {
             std::cout << A_DISCOVER_USAGE;
             return 0;
         }
-        std::cerr << "intent: unsupported discover option: " << s_argument << "\n";
+        std::cerr << "linux-engram: unsupported discover option: " << s_argument << "\n";
         return 2;
     }
     if ("text" != s_format && "json" != s_format) {
-        std::cerr << "intent: --format must be text or json\n";
+        std::cerr << "linux-engram: --format must be text or json\n";
         return 2;
     }
     const intent_discovery_result_o o_result = intent_discovery_run(s_root);
     if (!o_result.is_ok) {
-        std::cerr << "intent: discovery failed: " << o_result.s_error << "\n";
+        std::cerr << "linux-engram: discovery failed: " << o_result.s_error << "\n";
         return 2;
     }
     const std::string s_content = "json" == s_format ? json_write_compact(o_result.proposal)
@@ -230,7 +230,7 @@ int run_discover(int i_argument_count, char** p_arguments) {
         const file_write_result_o o_write =
             file_system_write_text_atomic(s_output_path, s_content, 0600);
         if (!o_write.is_ok) {
-            std::cerr << "intent: cannot write output: " << o_write.error.message() << "\n";
+            std::cerr << "linux-engram: cannot write output: " << o_write.error.message() << "\n";
             return 2;
         }
         std::cout << "discovery proposal written: " << s_output_path << "\n";
@@ -280,7 +280,7 @@ int run_validate(int i_argument_count, char** p_arguments) {
         const std::string s_argument = p_arguments[i_index];
         if ("--manifest" == s_argument || "--provider-catalog" == s_argument) {
             if (i_argument_count <= i_index + 1) {
-                std::cerr << "intent: " << s_argument << " requires a path\n";
+                std::cerr << "linux-engram: " << s_argument << " requires a path\n";
                 return 2;
             }
             ++i_index;
@@ -299,14 +299,14 @@ int run_validate(int i_argument_count, char** p_arguments) {
             std::cout << A_VALIDATE_USAGE;
             return 0;
         }
-        std::cerr << "intent: unsupported validate option: " << s_argument << "\n";
+        std::cerr << "linux-engram: unsupported validate option: " << s_argument << "\n";
         return 2;
     }
     std::string s_provider_catalog_id;
     if (!s_provider_catalog_path.empty()) {
         std::string s_error;
         if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
-            std::cerr << "intent: provider catalog: " << s_error << "\n";
+            std::cerr << "linux-engram: provider catalog: " << s_error << "\n";
             return 2;
         }
     }
@@ -317,7 +317,7 @@ int run_validate(int i_argument_count, char** p_arguments) {
             print_validation_json(s_manifest_path, o_result);
         } else {
             for (const intent_error_o& o_error : o_result.list_errors) {
-                std::cerr << "intent: " << intent_error_kind_name(o_error.kind) << ": "
+                std::cerr << "linux-engram: " << intent_error_kind_name(o_error.kind) << ": "
                           << o_error.s_message << "\n";
             }
         }
@@ -333,7 +333,7 @@ int run_validate(int i_argument_count, char** p_arguments) {
 
 void print_manifest_errors(const intent_validate_result_o& o_result) {
     for (const intent_error_o& o_error : o_result.list_errors) {
-        std::cerr << "intent: " << intent_error_kind_name(o_error.kind) << ": " << o_error.s_message
+        std::cerr << "linux-engram: " << intent_error_kind_name(o_error.kind) << ": " << o_error.s_message
                   << "\n";
     }
 }
@@ -403,7 +403,7 @@ int run_plan(int i_argument_count, char** p_arguments) {
         if ("--manifest" == s_argument || "--distro" == s_argument || "--root" == s_argument ||
             "--provider-catalog" == s_argument || "--today" == s_argument) {
             if (i_argument_count <= i_index + 1) {
-                std::cerr << "intent: " << s_argument << " requires a value\n";
+                std::cerr << "linux-engram: " << s_argument << " requires a value\n";
                 return 2;
             }
             ++i_index;
@@ -428,18 +428,18 @@ int run_plan(int i_argument_count, char** p_arguments) {
             std::cout << A_PLAN_USAGE;
             return 0;
         }
-        std::cerr << "intent: unsupported plan option: " << s_argument << "\n";
+        std::cerr << "linux-engram: unsupported plan option: " << s_argument << "\n";
         return 2;
     }
     std::string s_error;
     if (0 != parse_today(s_today, s_error)) {
-        std::cerr << "intent: " << s_error << "\n";
+        std::cerr << "linux-engram: " << s_error << "\n";
         return 2;
     }
     std::string s_provider_catalog_id;
     if (!s_provider_catalog_path.empty()) {
         if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
-            std::cerr << "intent: provider catalog: " << s_error << "\n";
+            std::cerr << "linux-engram: provider catalog: " << s_error << "\n";
             return 2;
         }
     }
@@ -451,7 +451,7 @@ int run_plan(int i_argument_count, char** p_arguments) {
     }
     if (!preflight_constraints_and_secrets(o_valid.manifest, s_today, s_host_root, "", false, false,
                                            s_error)) {
-        std::cerr << "intent: preflight failed: " << s_error << "\n";
+        std::cerr << "linux-engram: preflight failed: " << s_error << "\n";
         return 1;
     }
     if ("auto" == s_distro) {
@@ -464,7 +464,7 @@ int run_plan(int i_argument_count, char** p_arguments) {
     const intent_plan_result_o o_plan =
         intent_plan_build_with_options(o_valid.manifest, o_valid.s_checksum_sha256, o_options);
     if (!o_plan.is_ok) {
-        std::cerr << "intent: plan failed: " << o_plan.s_error << "\n";
+        std::cerr << "linux-engram: plan failed: " << o_plan.s_error << "\n";
         return 2;
     }
     if (is_json) {
@@ -477,7 +477,7 @@ int run_plan(int i_argument_count, char** p_arguments) {
                       << (o_action.is_already_satisfied ? " [satisfied]" : "") << "\n";
         }
         if (o_plan.has_gaps) {
-            std::cerr << "intent: plan has unsupported gaps\n";
+            std::cerr << "linux-engram: plan has unsupported gaps\n";
         }
     }
     return o_plan.has_gaps ? 3 : 0;
@@ -492,7 +492,7 @@ int run_check(int i_argument_count, char** p_arguments) {
         const std::string s_argument = p_arguments[i_index];
         if ("--manifest" == s_argument || "--today" == s_argument || "--root" == s_argument) {
             if (i_argument_count <= i_index + 1) {
-                std::cerr << "intent: " << s_argument << " requires a value\n";
+                std::cerr << "linux-engram: " << s_argument << " requires a value\n";
                 return 2;
             }
             ++i_index;
@@ -513,12 +513,12 @@ int run_check(int i_argument_count, char** p_arguments) {
             std::cout << A_CHECK_USAGE;
             return 0;
         }
-        std::cerr << "intent: unsupported check option: " << s_argument << "\n";
+        std::cerr << "linux-engram: unsupported check option: " << s_argument << "\n";
         return 2;
     }
     std::string s_error;
     if (0 != parse_today(s_today, s_error)) {
-        std::cerr << "intent: " << s_error << "\n";
+        std::cerr << "linux-engram: " << s_error << "\n";
         return 2;
     }
     const intent_validate_result_o o_valid = intent_validate_file(s_manifest_path);
@@ -556,7 +556,7 @@ int run_apply(int i_argument_count, char** p_arguments) {
             "--secrets-file" == s_argument || "--report" == s_argument ||
             "--resume" == s_argument) {
             if (i_argument_count <= i_index + 1) {
-                std::cerr << "intent: " << s_argument << " requires a value\n";
+                std::cerr << "linux-engram: " << s_argument << " requires a value\n";
                 return 2;
             }
             ++i_index;
@@ -599,12 +599,12 @@ int run_apply(int i_argument_count, char** p_arguments) {
             std::cout << A_APPLY_USAGE;
             return 0;
         }
-        std::cerr << "intent: unsupported apply option: " << s_argument << "\n";
+        std::cerr << "linux-engram: unsupported apply option: " << s_argument << "\n";
         return 2;
     }
     std::string s_error;
     if (0 != parse_today(s_today, s_error)) {
-        std::cerr << "intent: " << s_error << "\n";
+        std::cerr << "linux-engram: " << s_error << "\n";
         return 2;
     }
     if (!is_dry_run && !is_yes && s_resume_report.empty()) {
@@ -613,19 +613,19 @@ int run_apply(int i_argument_count, char** p_arguments) {
             std::string s_answer;
             if (!std::getline(std::cin, s_answer) ||
                 ("y" != s_answer && "Y" != s_answer && "yes" != s_answer && "YES" != s_answer)) {
-                std::cerr << "intent: apply cancelled\n";
+                std::cerr << "linux-engram: apply cancelled\n";
                 return 2;
             }
             is_yes = true;
         } else {
-            std::cerr << "intent: use --yes for unattended apply\n";
+            std::cerr << "linux-engram: use --yes for unattended apply\n";
             return 2;
         }
     }
     std::string s_provider_catalog_id;
     if (!s_provider_catalog_path.empty()) {
         if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
-            std::cerr << "intent: provider catalog: " << s_error << "\n";
+            std::cerr << "linux-engram: provider catalog: " << s_error << "\n";
             return 2;
         }
     }
@@ -645,20 +645,20 @@ int run_apply(int i_argument_count, char** p_arguments) {
     const intent_plan_result_o o_plan =
         intent_plan_build_with_options(o_valid.manifest, o_valid.s_checksum_sha256, o_options);
     if (!o_plan.is_ok) {
-        std::cerr << "intent: plan failed: " << o_plan.s_error << "\n";
+        std::cerr << "linux-engram: plan failed: " << o_plan.s_error << "\n";
         return 2;
     }
     if (is_dry_run) {
         if (!preflight_constraints_and_secrets(o_valid.manifest, s_today, s_host_root,
                                                s_secrets_file, is_allow_insecure_secrets, true,
                                                s_error)) {
-            std::cerr << "intent: preflight failed: " << s_error << "\n";
+            std::cerr << "linux-engram: preflight failed: " << s_error << "\n";
             return 1;
         }
         const intent_apply_result_o o_apply = intent_apply_dry_run(
             o_valid.manifest, o_valid.s_checksum_sha256, o_plan.s_plan_digest, o_plan.list_actions);
         if (!o_apply.is_ok) {
-            std::cerr << "intent: apply failed: " << o_apply.s_error << "\n";
+            std::cerr << "linux-engram: apply failed: " << o_apply.s_error << "\n";
             return 4;
         }
         if (is_json) {
@@ -682,10 +682,10 @@ int run_apply(int i_argument_count, char** p_arguments) {
         intent_apply_run(o_valid.manifest, o_valid.s_checksum_sha256, o_plan.s_plan_digest,
                          o_plan.list_actions, o_apply_options);
     if (4 == o_apply.i_exit_code && !o_apply.s_report_path.empty()) {
-        std::cerr << "intent: report: " << o_apply.s_report_path << "\n";
+        std::cerr << "linux-engram: report: " << o_apply.s_report_path << "\n";
     }
     if (!o_apply.s_error.empty()) {
-        std::cerr << "intent: apply failed: " << o_apply.s_error << "\n";
+        std::cerr << "linux-engram: apply failed: " << o_apply.s_error << "\n";
     }
     if (is_json) {
         std::cout << json_write_compact(intent_report_to_json(o_apply.report)) << "\n";
@@ -709,7 +709,7 @@ int run_export(int i_argument_count, char** p_arguments) {
         if ("--manifest" == s_argument || "--output" == s_argument || "--checksum" == s_argument ||
             "--offline-bundle" == s_argument || "--provider-catalog" == s_argument) {
             if (i_argument_count <= i_index + 1) {
-                std::cerr << "intent: " << s_argument << " requires a value\n";
+                std::cerr << "linux-engram: " << s_argument << " requires a value\n";
                 return 2;
             }
             ++i_index;
@@ -732,7 +732,7 @@ int run_export(int i_argument_count, char** p_arguments) {
             std::cout << A_EXPORT_USAGE;
             return 0;
         }
-        std::cerr << "intent: unsupported export option: " << s_argument << "\n";
+        std::cerr << "linux-engram: unsupported export option: " << s_argument << "\n";
         return 2;
     }
     if (s_output_path.empty()) {
@@ -745,7 +745,7 @@ int run_export(int i_argument_count, char** p_arguments) {
     if (!s_provider_catalog_path.empty()) {
         std::string s_error;
         if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
-            std::cerr << "intent: provider catalog: " << s_error << "\n";
+            std::cerr << "linux-engram: provider catalog: " << s_error << "\n";
             return 2;
         }
     }
@@ -760,7 +760,7 @@ int run_export(int i_argument_count, char** p_arguments) {
         is_output_explicit || s_output_path != intent_manifest_default_path(), s_checksum_path,
         is_checksum_explicit || s_checksum_path != s_output_path + ".sha256");
     if (!o_export.is_ok) {
-        std::cerr << "intent: export failed: " << o_export.s_error << "\n";
+        std::cerr << "linux-engram: export failed: " << o_export.s_error << "\n";
         return 2;
     }
     if (!s_bundle_path.empty()) {
@@ -770,7 +770,7 @@ int run_export(int i_argument_count, char** p_arguments) {
         o_bundle.s_transport_note = "carry the plaintext secrets file separately";
         std::string s_error;
         if (!intent_bundle_write_file(s_bundle_path, o_bundle, s_error)) {
-            std::cerr << "intent: export bundle failed: " << s_error << "\n";
+            std::cerr << "linux-engram: export bundle failed: " << s_error << "\n";
             return 2;
         }
     }
@@ -790,7 +790,7 @@ int run_import(int i_argument_count, char** p_arguments) {
         if ("--input" == s_argument || "--checksum" == s_argument || "--output" == s_argument ||
             "--provider-catalog" == s_argument) {
             if (i_argument_count <= i_index + 1) {
-                std::cerr << "intent: " << s_argument << " requires a value\n";
+                std::cerr << "linux-engram: " << s_argument << " requires a value\n";
                 return 2;
             }
             ++i_index;
@@ -813,7 +813,7 @@ int run_import(int i_argument_count, char** p_arguments) {
             std::cout << A_IMPORT_USAGE;
             return 0;
         }
-        std::cerr << "intent: unsupported import option: " << s_argument << "\n";
+        std::cerr << "linux-engram: unsupported import option: " << s_argument << "\n";
         return 2;
     }
     if (s_checksum_path.empty()) {
@@ -823,7 +823,7 @@ int run_import(int i_argument_count, char** p_arguments) {
     if (!s_provider_catalog_path.empty()) {
         std::string s_error;
         if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
-            std::cerr << "intent: provider catalog: " << s_error << "\n";
+            std::cerr << "linux-engram: provider catalog: " << s_error << "\n";
             return 2;
         }
     }
@@ -833,7 +833,7 @@ int run_import(int i_argument_count, char** p_arguments) {
         const file_write_result_o o_write = file_system_write_text_atomic(
             s_output_path, o_import.validation.s_canonical_json, 0644);
         if (!o_write.is_ok) {
-            std::cerr << "intent: cannot write imported manifest: " << o_write.error.message()
+            std::cerr << "linux-engram: cannot write imported manifest: " << o_write.error.message()
                       << "\n";
             return 2;
         }
@@ -858,7 +858,7 @@ int run_import(int i_argument_count, char** p_arguments) {
         json_object_set(o_report, "errors", std::move(o_errors));
         std::cout << json_write_compact(o_report) << "\n";
     } else if (!o_import.is_ok) {
-        std::cerr << "intent: import failed: " << o_import.s_error << "\n";
+        std::cerr << "linux-engram: import failed: " << o_import.s_error << "\n";
     } else if (s_output_path.empty()) {
         std::cout << o_import.validation.s_canonical_json;
     } else {
@@ -876,7 +876,7 @@ int run_diff(int i_argument_count, char** p_arguments) {
         const std::string s_argument = p_arguments[i_index];
         if ("--manifest" == s_argument || "--root" == s_argument || "--today" == s_argument) {
             if (i_argument_count <= i_index + 1) {
-                std::cerr << "intent: " << s_argument << " requires a value\n";
+                std::cerr << "linux-engram: " << s_argument << " requires a value\n";
                 return 2;
             }
             ++i_index;
@@ -897,12 +897,12 @@ int run_diff(int i_argument_count, char** p_arguments) {
             std::cout << A_DIFF_USAGE;
             return 0;
         }
-        std::cerr << "intent: unsupported diff option: " << s_argument << "\n";
+        std::cerr << "linux-engram: unsupported diff option: " << s_argument << "\n";
         return 2;
     }
     std::string s_error;
     if (0 != parse_today(s_today, s_error)) {
-        std::cerr << "intent: " << s_error << "\n";
+        std::cerr << "linux-engram: " << s_error << "\n";
         return 2;
     }
     const intent_validate_result_o o_valid = intent_validate_file(s_manifest_path);
@@ -913,7 +913,7 @@ int run_diff(int i_argument_count, char** p_arguments) {
     const intent_diff_result_o o_diff =
         intent_diff_run(o_valid.manifest, o_valid.s_checksum_sha256, s_today, s_host_root);
     if (!o_diff.is_ok) {
-        std::cerr << "intent: diff failed: " << o_diff.s_error << "\n";
+        std::cerr << "linux-engram: diff failed: " << o_diff.s_error << "\n";
         return 2;
     }
     if (is_json) {
@@ -941,7 +941,7 @@ int run_secrets(int i_argument_count, char** p_arguments) {
         if ("--manifest" == s_argument || "--secrets-file" == s_argument ||
             "--output" == s_argument) {
             if (i_argument_count <= i_index + 1) {
-                std::cerr << "intent: " << s_argument << " requires a value\n";
+                std::cerr << "linux-engram: " << s_argument << " requires a value\n";
                 return 2;
             }
             ++i_index;
@@ -970,7 +970,7 @@ int run_secrets(int i_argument_count, char** p_arguments) {
             s_id = s_argument;
             continue;
         }
-        std::cerr << "intent: unsupported secrets option: " << s_argument << "\n";
+        std::cerr << "linux-engram: unsupported secrets option: " << s_argument << "\n";
         return 2;
     }
     if (s_secrets_file.empty()) {
@@ -996,16 +996,16 @@ int run_secrets(int i_argument_count, char** p_arguments) {
         o_result = intent_secrets_check_file(s_secrets_file, o_valid.manifest, is_allow_insecure);
     } else if ("set" == s_command) {
         if (s_id.empty()) {
-            std::cerr << "intent: secrets set requires an ID\n";
+            std::cerr << "linux-engram: secrets set requires an ID\n";
             return 2;
         }
         if (0 != ::isatty(STDIN_FILENO)) {
-            std::cerr << "intent: secrets set requires redirected stdin\n";
+            std::cerr << "linux-engram: secrets set requires redirected stdin\n";
             return 2;
         }
         std::string s_value;
         if (!std::getline(std::cin, s_value)) {
-            std::cerr << "intent: cannot read secret value from stdin\n";
+            std::cerr << "linux-engram: cannot read secret value from stdin\n";
             return 2;
         }
         if (!s_value.empty() && '\r' == s_value.back()) {
@@ -1013,7 +1013,7 @@ int run_secrets(int i_argument_count, char** p_arguments) {
         }
         o_result = intent_secrets_set(s_secrets_file, s_id, s_value);
     } else {
-        std::cerr << "intent: unsupported secrets command: " << s_command << "\n";
+        std::cerr << "linux-engram: unsupported secrets command: " << s_command << "\n";
         return 2;
     }
     if (is_json) {
@@ -1022,10 +1022,10 @@ int run_secrets(int i_argument_count, char** p_arguments) {
         std::cout << "secrets " << s_command << ": valid\n";
     } else {
         for (const std::string& s_error : o_result.list_errors) {
-            std::cerr << "intent: secrets: " << s_error << "\n";
+            std::cerr << "linux-engram: secrets: " << s_error << "\n";
         }
         for (const std::string& s_missing : o_result.list_missing_required) {
-            std::cerr << "intent: secrets missing required id: " << s_missing << "\n";
+            std::cerr << "linux-engram: secrets missing required id: " << s_missing << "\n";
         }
     }
     return o_result.is_valid ? 0 : 1;
@@ -1040,7 +1040,7 @@ int intent_cli_run(int i_argument_count, char** p_arguments) {
     }
     const std::string s_argument = p_arguments[1];
     if ("--version" == s_argument || "-V" == s_argument) {
-        std::cout << "intent " << intent_version_string() << "\n";
+        std::cout << "linux-engram " << intent_version_string() << "\n";
         return 0;
     }
     if ("--help" == s_argument || "-h" == s_argument) {
@@ -1074,7 +1074,7 @@ int intent_cli_run(int i_argument_count, char** p_arguments) {
     if ("secrets" == s_argument) {
         return run_secrets(i_argument_count, p_arguments);
     }
-    std::cerr << "intent: unsupported command or option: " << s_argument << "\n";
+    std::cerr << "linux-engram: unsupported command or option: " << s_argument << "\n";
     std::cerr << A_USAGE;
     return 2;
 }

@@ -28,11 +28,11 @@ if ! output_build=$(sh "$REPOSITORY_ROOT/scripts/program-build.sh" "$DIRECTORY_B
     fail_test '60-program-unit' 'program build failed'
 fi
 
-FILE_BINARY="$DIRECTORY_BUILD/bin/intent"
-[ -x "$FILE_BINARY" ] || fail_test '60-program-unit' 'intent binary was not built'
+FILE_BINARY="$DIRECTORY_BUILD/bin/linux-engram"
+[ -x "$FILE_BINARY" ] || fail_test '60-program-unit' 'linux-engram binary was not built'
 output_version=$("$FILE_BINARY" --version)
 case "$output_version" in
-    intent\ *) ;;
+    linux-engram\ *) ;;
     *) fail_test '60-program-unit' "unexpected version output: $output_version" ;;
 esac
 

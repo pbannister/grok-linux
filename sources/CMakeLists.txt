@@ -62,11 +62,11 @@ add_library(intent_support STATIC
 target_include_directories(intent_support PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(intent_support PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
-add_executable(intent
+add_executable(linux-engram
     main.cpp
     cli/intent_cli.cpp
 )
-target_link_libraries(intent PRIVATE intent_support)
+target_link_libraries(linux-engram PRIVATE intent_support)
 
 add_executable(util_tests
     tests/util_tests.cpp
@@ -94,7 +94,7 @@ add_executable(export_tests
 target_link_libraries(export_tests PRIVATE intent_support)
 
 if(INTENT_STATIC_LINK)
-    target_link_options(intent PRIVATE -static)
+    target_link_options(linux-engram PRIVATE -static)
     target_link_options(util_tests PRIVATE -static)
     target_link_options(manifest_tests PRIVATE -static)
     target_link_options(vertical_slice_tests PRIVATE -static)

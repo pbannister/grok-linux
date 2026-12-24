@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# program-release.sh: build and stage the static intent binary with a checksum
+# program-release.sh: build and stage the static linux-engram binary with a checksum
 # sidecar for USB or offline transfer.
 #
 # Usage: program-release.sh [OUTPUT_DIR]
@@ -10,8 +10,8 @@
 #   DIRECTORY_RELEASE  dataflow.out/release (or OUTPUT_DIR)
 #
 # Output:
-#   intent             the static binary
-#   intent.sha256      only the lowercase SHA-256 digest plus one newline
+#   linux-engram        the static binary
+#   linux-engram.sha256 only the lowercase SHA-256 digest plus one newline
 set -eu
 
 DIRECTORY_SCRIPT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -27,8 +27,8 @@ fail() {
 sh "$DIRECTORY_SCRIPT/program-build.sh" "$DIRECTORY_BUILD" >/dev/null \
     || fail 'program build failed'
 
-FILE_BINARY="$DIRECTORY_BUILD/bin/intent"
-[ -x "$FILE_BINARY" ] || fail 'program build did not produce intent'
+FILE_BINARY="$DIRECTORY_BUILD/bin/linux-engram"
+[ -x "$FILE_BINARY" ] || fail 'program build did not produce linux-engram'
 
 if command -v ldd >/dev/null 2>&1; then
     output_ldd=$(ldd "$FILE_BINARY" 2>&1 || true)
@@ -47,11 +47,11 @@ else
 fi
 
 mkdir -p "$DIRECTORY_RELEASE"
-cp "$FILE_BINARY" "$DIRECTORY_RELEASE/intent"
-chmod 755 "$DIRECTORY_RELEASE/intent"
-printf '%s\n' "$digest_binary" > "$DIRECTORY_RELEASE/intent.sha256"
-chmod 644 "$DIRECTORY_RELEASE/intent.sha256"
+cp "$FILE_BINARY" "$DIRECTORY_RELEASE/linux-engram"
+chmod 755 "$DIRECTORY_RELEASE/linux-engram"
+printf '%s\n' "$digest_binary" > "$DIRECTORY_RELEASE/linux-engram.sha256"
+chmod 644 "$DIRECTORY_RELEASE/linux-engram.sha256"
 
-echo "program-release: $DIRECTORY_RELEASE/intent"
-echo "program-release: $DIRECTORY_RELEASE/intent.sha256"
+echo "program-release: $DIRECTORY_RELEASE/linux-engram"
+echo "program-release: $DIRECTORY_RELEASE/linux-engram.sha256"
 exit 0

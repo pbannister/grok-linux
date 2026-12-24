@@ -53,7 +53,7 @@ When an item is decided, update this document and write the outcome record under
 ### OQ-08 — Human review interface
 
 - Question: is editing a generated proposal file sufficient, or is a built-in interactive/TUI review required?
-- Proposed default: v0 writes a reviewable proposal and requires the human to edit/approve plus `intent validate`; add `intent review` only if that proves awkward.
+- Proposed default: v0 writes a reviewable proposal and requires the human to edit/approve plus `linux-engram validate`; add `linux-engram review` only if that proves awkward.
 - Impact: dependency footprint, UX, testability.
 
 ### OQ-09 — Discovery privacy allowlist
@@ -126,8 +126,8 @@ When an item is decided, update this document and write the outcome record under
 
 ### OQ-20 — Tool name and CLI namespace
 
-- Question: is `intent` acceptable as the binary/subcommand name, or does it collide with existing tools?
-- Proposed default: working name `intent` in the repository; rename before a public release if needed.
+- Question: is `linux-engram` acceptable as the binary/subcommand name, or does it collide with existing tools?
+- Proposed default: use `linux-engram` as the binary name; the executable was renamed from `intent` on 2026-12-24, and schema and file names keep their `intent` identifiers.
 - Impact: packaging, install path, docs.
 
 ### OQ-21 — Portable intent and ability identifiers

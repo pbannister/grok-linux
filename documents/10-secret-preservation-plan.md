@@ -61,7 +61,7 @@ This document defines how the intent configuration tool preserves secrets in a p
 
 ## Privilege and Ownership
 
-- `intent apply` never escalates privileges itself; the administrator invokes it through `sudo` or as root.
+- `linux-engram apply` never escalates privileges itself; the administrator invokes it through `sudo` or as root.
 - When `SUDO_USER` or `SUDO_UID` identifies the invoking user, the loaded secrets file must be a regular file owned by that invoking user with mode `0600`.
 - When invoked directly as root without an invoking user, the secrets file must be a regular root-owned file with mode `0600` at the default path or an explicit `--secrets-file` path.
 - Secret-bearing file-template actions set the target owner and mode before content is written, write through a `0600` temp file in the target directory, and never let a privileged apply create a world-readable or wrongly owned secret file.
@@ -69,14 +69,14 @@ This document defines how the intent configuration tool preserves secrets in a p
 
 ## Tool Commands and Integration
 
-- `intent secrets template --manifest intent.json --output intent-secrets.json` — create an empty template with declared IDs, mode `0600`, refusing to overwrite an existing file.
-- `intent secrets check --manifest intent.json --secrets-file PATH` — report schema validity, permissions, missing required IDs, and empty values without printing any secret value.
-- `intent secrets set --secrets-file PATH ID` — read one value from redirected standard input or an explicitly interactive no-echo prompt, update atomically, never accept the value in `argv`, and never print it; redirected stdin is the non-interactive path and the prompt is used only when explicitly invoked.
-- `intent plan --manifest intent.json --secrets-file PATH` — report missing required secrets as plan gaps; no value is printed or written by planning.
-- `intent apply --manifest intent.json --secrets-file PATH` — load only referenced IDs, substitute values only into typed file-template actions, and force secret-bearing output files to mode `0600` unless the manifest explicitly declares a stricter policy.
+- `linux-engram secrets template --manifest intent.json --output intent-secrets.json` — create an empty template with declared IDs, mode `0600`, refusing to overwrite an existing file.
+- `linux-engram secrets check --manifest intent.json --secrets-file PATH` — report schema validity, permissions, missing required IDs, and empty values without printing any secret value.
+- `linux-engram secrets set --secrets-file PATH ID` — read one value from redirected standard input or an explicitly interactive no-echo prompt, update atomically, never accept the value in `argv`, and never print it; redirected stdin is the non-interactive path and the prompt is used only when explicitly invoked.
+- `linux-engram plan --manifest intent.json --secrets-file PATH` — report missing required secrets as plan gaps; no value is printed or written by planning.
+- `linux-engram apply --manifest intent.json --secrets-file PATH` — load only referenced IDs, substitute values only into typed file-template actions, and force secret-bearing output files to mode `0600` unless the manifest explicitly declares a stricter policy.
 - Secret-bearing temp files use mode `0600` before content is written and replace the target atomically; undo records for secret-bearing targets report path and action only, and any protected backup outside the report stays mode `0600` and is never exported.
-- `intent check` does not print secret values; if a typed probe needs a secret, it reports PASS/FAIL with a redacted reason.
-- Secret values are never passed as command-line arguments, never placed in process environment for child commands, never included in JSON reports, undo records, logs, or error messages, and never included in `intent export`.
+- `linux-engram check` does not print secret values; if a typed probe needs a secret, it reports PASS/FAIL with a redacted reason.
+- Secret values are never passed as command-line arguments, never placed in process environment for child commands, never included in JSON reports, undo records, logs, or error messages, and never included in `linux-engram export`.
 - The manifest export records only the secret IDs and a statement that values are external; it never serializes the secrets file or its values.
 
 ## Repository and Publish Hygiene
@@ -109,11 +109,11 @@ Do not copy into this file automatically:
 ## Restore Workflow on a New Installation
 
 1. Install the target distribution and base system with encryption and a tested recovery path.
-2. Copy the static `intent` binary and the approved manifest to the new host.
+2. Copy the static `linux-engram` binary and the approved manifest to the new host.
 3. Copy `intent-secrets.json` from the USB or encrypted backup to the local default path (or pass its path explicitly) and set mode `0600`.
-4. Run `intent secrets check --manifest intent.json --secrets-file PATH`; fix missing required IDs before planning.
-5. Run `intent plan --manifest intent.json --secrets-file PATH` and review gaps, manual steps, and actions that use secrets.
-6. Run `intent apply --manifest intent.json --secrets-file PATH --dry-run`, then apply with confirmation.
+4. Run `linux-engram secrets check --manifest intent.json --secrets-file PATH`; fix missing required IDs before planning.
+5. Run `linux-engram plan --manifest intent.json --secrets-file PATH` and review gaps, manual steps, and actions that use secrets.
+6. Run `linux-engram apply --manifest intent.json --secrets-file PATH --dry-run`, then apply with confirmation.
 7. Restore non-secret data from the normal backup, rotate any secret exposed during transport, and delete temporary copies of the plaintext file.
 
 ## Tests and Milestones

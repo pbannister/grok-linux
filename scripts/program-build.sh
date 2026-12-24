@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# program-build.sh: configure and build the intent tool.
+# program-build.sh: configure and build the linux-engram tool.
 #
 # Usage: program-build.sh [OUTPUT_DIR] [--debug] [--help]
 #
@@ -49,7 +49,7 @@ cmake -S "$PROJECT_ROOT/sources" -B "$DIRECTORY_BUILD" \
     -DINTENT_STATIC_LINK=ON >/dev/null
 cmake --build "$DIRECTORY_BUILD" --parallel >/dev/null
 
-FILE_BINARY="$DIRECTORY_BUILD/bin/intent"
+FILE_BINARY="$DIRECTORY_BUILD/bin/linux-engram"
 [ -x "$FILE_BINARY" ] || {
     echo "program-build: build did not produce $FILE_BINARY" >&2
     exit 1

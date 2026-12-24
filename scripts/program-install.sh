@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# program-install.sh: install the static intent binary after checksum
+# program-install.sh: install the static linux-engram binary after checksum
 # verification. Never prompts and never reads standard input.
 #
 # Usage: program-install.sh [BINARY] [CHECKSUM_FILE]
@@ -29,7 +29,7 @@ case "$#" in
     *) usage ;;
 esac
 
-FILE_BINARY=${1:-dataflow.out/build/bin/intent}
+FILE_BINARY=${1:-dataflow.out/build/bin/linux-engram}
 FILE_CHECKSUM=${2:-"$FILE_BINARY.sha256"}
 [ -f "$FILE_BINARY" ] || fail "binary not found: $FILE_BINARY"
 [ -f "$FILE_CHECKSUM" ] || fail "checksum sidecar not found: $FILE_CHECKSUM"
@@ -62,7 +62,7 @@ if command -v ldd >/dev/null 2>&1; then
 fi
 
 mkdir -p "$PREFIX/bin"
-FILE_TARGET="$PREFIX/bin/intent"
+FILE_TARGET="$PREFIX/bin/linux-engram"
 FILE_TEMP="$FILE_TARGET.installing.$$"
 cp "$FILE_BINARY" "$FILE_TEMP"
 chmod 755 "$FILE_TEMP"

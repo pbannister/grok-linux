@@ -24,7 +24,7 @@ fi
 
 DIRECTORY_TEST=$(test_output_directory)
 DIRECTORY_BUILD="$DIRECTORY_TEST/build"
-FILE_BINARY="$DIRECTORY_BUILD/bin/intent"
+FILE_BINARY="$DIRECTORY_BUILD/bin/linux-engram"
 FILE_MANIFEST="$DIRECTORY_TEST/live-manifest.json"
 FILE_SECRETS="$DIRECTORY_TEST/secrets.json"
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Read-only discovery test: runs intent discover against synthetic Ubuntu,
+# Read-only discovery test: runs linux-engram discover against synthetic Ubuntu,
 # Fedora, and minimal host trees, checking evidence, confidence, residue,
 # rule provenance, sanitization, and output-file behavior.
 #
@@ -21,7 +21,7 @@ fi
 
 DIRECTORY_TEST=$(test_output_directory)
 DIRECTORY_BUILD="$DIRECTORY_TEST/build"
-FILE_BINARY="$DIRECTORY_BUILD/bin/intent"
+FILE_BINARY="$DIRECTORY_BUILD/bin/linux-engram"
 DIRECTORY_UBUNTU="$DIRECTORY_TEST/ubuntu"
 DIRECTORY_FEDORA="$DIRECTORY_TEST/fedora"
 DIRECTORY_MINIMAL="$DIRECTORY_TEST/minimal"

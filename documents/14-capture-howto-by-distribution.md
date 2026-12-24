@@ -6,16 +6,16 @@ Discovery proposes candidate intents and evidence; a human still edits and appro
 
 ## Shared capture steps
 
-1. Run `intent discover --format text` for a readable summary.
-   Run `intent discover --json --output "$HOME/intent-proposal.json"` for a sanitized `intent-discover/v1` proposal.
+1. Run `linux-engram discover --format text` for a readable summary.
+   Run `linux-engram discover --json --output "$HOME/intent-proposal.json"` for a sanitized `intent-discover/v1` proposal.
 2. Review the proposal's intents, confidence, evidence, fired rules, and residue candidates.
 3. Copy `dataflow.in/intent-v0-example.json` or an existing manifest, then replace its intents with confirmed abilities.
 4. Add typed checks, constraints, owner attestations, data backup references, and secret IDs only.
    Never put secret values, browser profiles, or large data into the manifest.
-5. Validate with `intent validate --manifest FILE`.
-6. Export the approved manifest with `intent export --manifest FILE --output FILE --checksum FILE`.
+5. Validate with `linux-engram validate --manifest FILE`.
+6. Export the approved manifest with `linux-engram export --manifest FILE --output FILE --checksum FILE`.
 7. Save `intent-secrets.json` separately with mode `0600`; keep it out of Git and off the manifest.
-8. Use `intent discover --root /mnt` to inspect a mounted target root without changing it.
+8. Use `linux-engram discover --root /mnt` to inspect a mounted target root without changing it.
 
 ## Distribution differences
 
@@ -74,5 +74,5 @@ Capture package lists with the native command only as a review aid; discovery do
 - Map every required constraint to a typed check or an unexpired owner attestation.
 - Put backup tool and target references under `data`; keep large data out of the manifest and repository.
 - List secret IDs, purpose, and required flags only; values stay in `intent-secrets.json`.
-- Run `intent validate --manifest FILE`; fix every schema, attestation, catalog, and check error before export.
-- Run `intent export --manifest FILE --output FILE --checksum FILE` and commit the small manifest and sidecar only.
+- Run `linux-engram validate --manifest FILE`; fix every schema, attestation, catalog, and check error before export.
+- Run `linux-engram export --manifest FILE --output FILE --checksum FILE` and commit the small manifest and sidecar only.

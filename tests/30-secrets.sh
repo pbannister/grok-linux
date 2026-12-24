@@ -20,7 +20,7 @@ fi
 
 DIRECTORY_TEST=$(test_output_directory)
 DIRECTORY_BUILD="$DIRECTORY_TEST/build"
-FILE_BINARY="$DIRECTORY_BUILD/bin/intent"
+FILE_BINARY="$DIRECTORY_BUILD/bin/linux-engram"
 FILE_FIXTURE="$REPOSITORY_ROOT/dataflow.in/intent-v0-example.json"
 FILE_SECRETS="$DIRECTORY_TEST/secrets.json"
 

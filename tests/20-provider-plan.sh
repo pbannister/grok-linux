@@ -23,7 +23,7 @@ DIRECTORY_TEST=$(test_output_directory)
 DIRECTORY_BUILD="$DIRECTORY_TEST/build"
 DIRECTORY_SHIM="$DIRECTORY_TEST/bin"
 DIRECTORY_ROOT="$DIRECTORY_TEST/root"
-FILE_BINARY="$DIRECTORY_BUILD/bin/intent"
+FILE_BINARY="$DIRECTORY_BUILD/bin/linux-engram"
 FILE_FIXTURE="$REPOSITORY_ROOT/dataflow.in/intent-v0-example.json"
 FILE_CATALOG="$REPOSITORY_ROOT/sources/data/provider_catalog.json"
 mkdir -p "$DIRECTORY_SHIM" "$DIRECTORY_ROOT/proc" "$DIRECTORY_ROOT/etc"

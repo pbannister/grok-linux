@@ -25,8 +25,8 @@ DIRECTORY_TEST=$(test_output_directory)
 DIRECTORY_BUILD="$DIRECTORY_TEST/build"
 DIRECTORY_RELEASE="$DIRECTORY_TEST/release"
 DIRECTORY_PREFIX="$DIRECTORY_TEST/prefix"
-FILE_RELEASE="$DIRECTORY_RELEASE/intent"
-FILE_SHA="$DIRECTORY_RELEASE/intent.sha256"
+FILE_RELEASE="$DIRECTORY_RELEASE/linux-engram"
+FILE_SHA="$DIRECTORY_RELEASE/linux-engram.sha256"
 
 if ! output_release=$(DIRECTORY_BUILD="$DIRECTORY_BUILD" DIRECTORY_RELEASE="$DIRECTORY_RELEASE" sh "$REPOSITORY_ROOT/scripts/program-release.sh" 2>&1); then
     printf '%s\n' "$output_release" >&2
@@ -43,7 +43,7 @@ if ! output_version=$(env -i PATH=/usr/bin:/bin "$FILE_RELEASE" --version); then
     fail_test '63-program-bootstrap' "minimal environment execution failed: $output_version"
 fi
 case "$output_version" in
-    intent\ *) ;;
+    linux-engram\ *) ;;
     *) fail_test '63-program-bootstrap' "unexpected minimal version output: $output_version" ;;
 esac
 if command -v ldd >/dev/null 2>&1; then
@@ -57,28 +57,28 @@ fi
 if ! PREFIX="$DIRECTORY_PREFIX" sh "$REPOSITORY_ROOT/scripts/program-install.sh" "$FILE_RELEASE" "$FILE_SHA" >/dev/null; then
     fail_test '63-program-bootstrap' 'install failed'
 fi
-[ -x "$DIRECTORY_PREFIX/bin/intent" ] || fail_test '63-program-bootstrap' 'installed binary missing'
-env -i PATH=/usr/bin:/bin "$DIRECTORY_PREFIX/bin/intent" --version >/dev/null \
+[ -x "$DIRECTORY_PREFIX/bin/linux-engram" ] || fail_test '63-program-bootstrap' 'installed binary missing'
+env -i PATH=/usr/bin:/bin "$DIRECTORY_PREFIX/bin/linux-engram" --version >/dev/null \
     || fail_test '63-program-bootstrap' 'installed binary failed in minimal environment'
 
 DIRECTORY_TAMPER="$DIRECTORY_TEST/tamper"
 mkdir -p "$DIRECTORY_TAMPER"
-cp "$FILE_RELEASE" "$DIRECTORY_TAMPER/intent"
-cp "$FILE_SHA" "$DIRECTORY_TAMPER/intent.sha256"
-printf 'x' >> "$DIRECTORY_TAMPER/intent"
-if PREFIX="$DIRECTORY_TEST/prefix-tamper" sh "$REPOSITORY_ROOT/scripts/program-install.sh" "$DIRECTORY_TAMPER/intent" "$DIRECTORY_TAMPER/intent.sha256" >/dev/null 2>&1; then
+cp "$FILE_RELEASE" "$DIRECTORY_TAMPER/linux-engram"
+cp "$FILE_SHA" "$DIRECTORY_TAMPER/linux-engram.sha256"
+printf 'x' >> "$DIRECTORY_TAMPER/linux-engram"
+if PREFIX="$DIRECTORY_TEST/prefix-tamper" sh "$REPOSITORY_ROOT/scripts/program-install.sh" "$DIRECTORY_TAMPER/linux-engram" "$DIRECTORY_TAMPER/linux-engram.sha256" >/dev/null 2>&1; then
     fail_test '63-program-bootstrap' 'tampered binary was installed'
 fi
 
 DIRECTORY_NOSUM="$DIRECTORY_TEST/nosum"
 mkdir -p "$DIRECTORY_NOSUM"
-cp "$FILE_RELEASE" "$DIRECTORY_NOSUM/intent"
-if PREFIX="$DIRECTORY_TEST/prefix-nosum" sh "$REPOSITORY_ROOT/scripts/program-install.sh" "$DIRECTORY_NOSUM/intent" "$DIRECTORY_NOSUM/intent.sha256" >/dev/null 2>&1; then
+cp "$FILE_RELEASE" "$DIRECTORY_NOSUM/linux-engram"
+if PREFIX="$DIRECTORY_TEST/prefix-nosum" sh "$REPOSITORY_ROOT/scripts/program-install.sh" "$DIRECTORY_NOSUM/linux-engram" "$DIRECTORY_NOSUM/linux-engram.sha256" >/dev/null 2>&1; then
     fail_test '63-program-bootstrap' 'binary without checksum was installed'
 fi
 
-printf '%s\n' 'not-a-valid-checksum' > "$DIRECTORY_NOSUM/intent.sha256"
-if PREFIX="$DIRECTORY_TEST/prefix-bad" sh "$REPOSITORY_ROOT/scripts/program-install.sh" "$DIRECTORY_NOSUM/intent" "$DIRECTORY_NOSUM/intent.sha256" >/dev/null 2>&1; then
+printf '%s\n' 'not-a-valid-checksum' > "$DIRECTORY_NOSUM/linux-engram.sha256"
+if PREFIX="$DIRECTORY_TEST/prefix-bad" sh "$REPOSITORY_ROOT/scripts/program-install.sh" "$DIRECTORY_NOSUM/linux-engram" "$DIRECTORY_NOSUM/linux-engram.sha256" >/dev/null 2>&1; then
     fail_test '63-program-bootstrap' 'binary with malformed checksum was installed'
 fi
 

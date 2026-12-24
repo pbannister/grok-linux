@@ -6,27 +6,27 @@ Keep the external backup or snapshot available until the rebuilt host passes acc
 
 ## Before apply
 
-- Validate the manifest with `intent validate --manifest FILE`.
+- Validate the manifest with `linux-engram validate --manifest FILE`.
 - Confirm the backup and encryption attestations are current; `plan` and `apply` fail closed on missing or expired required constraints.
 - Prepare `intent-secrets.json` with mode `0600` when the manifest declares required secrets.
 - Review the plan and dry-run before mutating the host.
 
 ## Shared apply workflow
 
-1. Plan with `intent plan --manifest FILE --distro auto --json`.
+1. Plan with `linux-engram plan --manifest FILE --distro auto --json`.
    Review actions, already-satisfied abilities, and gaps; exit 3 means unresolved gaps.
-2. Preview with `intent apply --manifest FILE --dry-run`.
+2. Preview with `linux-engram apply --manifest FILE --dry-run`.
    Add `--secrets-file FILE` when the manifest declares required secrets.
    Dry-run runs preflight and executes no package or file changes.
-3. Check secrets with `intent secrets check --manifest FILE --secrets-file FILE`.
+3. Check secrets with `linux-engram secrets check --manifest FILE --secrets-file FILE`.
    Under `sudo`, the secrets file must be owned by the invoking user with mode `0600`.
    A direct root run requires a root-owned `0600` file.
-4. Apply with `sudo intent apply --manifest FILE --yes --report FILE`.
+4. Apply with `sudo linux-engram apply --manifest FILE --yes --report FILE`.
    Omit `--yes` only when an interactive terminal confirmation is wanted.
    The tool never self-escalates; it delegates package changes to the native manager.
-5. Verify with `intent check --manifest FILE` and `intent diff --manifest FILE`.
+5. Verify with `linux-engram check --manifest FILE` and `linux-engram diff --manifest FILE`.
    `check` exits 1 when a required check fails; `diff` exits 1 on drift.
-6. If apply exits 4, open the printed report path, fix the failed action, then run `sudo intent apply --manifest FILE --resume REPORT`.
+6. If apply exits 4, open the printed report path, fix the failed action, then run `sudo linux-engram apply --manifest FILE --resume REPORT`.
    Resume re-runs preflight and skips actions already recorded as complete.
 
 ## Distribution differences
@@ -86,4 +86,4 @@ Keep the external backup or snapshot available until the rebuilt host passes acc
 - Apply holds a lock, records an `intent-report/v1` report, and stops at the first failed action.
 - Reports are local workflow state with mode `0600`; they are never exported or included in bundles.
 - Rollback depends on the package manager and on the external backup or snapshot; the tool does not promise cross-distribution automatic rollback.
-- Use `intent diff --manifest FILE --json` from a timer for drift reporting only; keep apply human-approved.
+- Use `linux-engram diff --manifest FILE --json` from a timer for drift reporting only; keep apply human-approved.

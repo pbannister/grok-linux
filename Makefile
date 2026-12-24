@@ -6,8 +6,8 @@
 #		all:    the project's primary artifact (a cheap no-op when current)
 #		rules:  sh scripts/rules-import.sh (unpack pinned shared rules into common.in/)
 #		guidance: sh scripts/guidance-import.sh (unpack pinned writing guidance into guidance.in/)
-#		program-build: sh scripts/program-build.sh (build the intent tool into dataflow.out/build)
-#		program-release: sh scripts/program-release.sh (stage static binary and intent.sha256)
+#		program-build: sh scripts/program-build.sh (build the linux-engram tool into dataflow.out/build)
+#		program-release: sh scripts/program-release.sh (stage static binary and linux-engram.sha256)
 #		build:  sh scripts/site-build.sh
 #		site:   sh scripts/site-build.sh + sh scripts/site-condense.sh
 #		        (the standard page set; see common.in/prompts/features/02-project-pages.md)

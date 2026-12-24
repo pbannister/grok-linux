@@ -22,11 +22,11 @@ FILE_TIMER="$REPOSITORY_ROOT/scripts/intent-check-timer.timer"
 grep -qF 'intent/v0' "$FILE_DOC" || fail 'document does not name intent/v0'
 grep -qF 'Migration Notes' "$FILE_DOC" || fail 'document has no migration notes'
 grep -qF 'Known Limitations' "$FILE_DOC" || fail 'document has no limitations'
-[ -f "$FILE_SERVICE" ] || fail 'missing intent check timer service example'
-[ -f "$FILE_TIMER" ] || fail 'missing intent check timer example'
-grep -qF 'intent check' "$FILE_SERVICE" || fail 'timer service does not run intent check'
+[ -f "$FILE_SERVICE" ] || fail 'missing linux-engram check timer service example'
+[ -f "$FILE_TIMER" ] || fail 'missing linux-engram check timer example'
+grep -qF 'linux-engram check' "$FILE_SERVICE" || fail 'timer service does not run linux-engram check'
 grep -qF -- '--json' "$FILE_SERVICE" || fail 'timer service does not emit JSON'
-if grep -qF 'intent apply' "$FILE_SERVICE"; then
+if grep -qF 'linux-engram apply' "$FILE_SERVICE"; then
     fail 'timer service must remain read-only'
 fi
 grep -qF 'OnCalendar=daily' "$FILE_TIMER" || fail 'timer has no daily schedule'

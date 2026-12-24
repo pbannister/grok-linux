@@ -6,7 +6,7 @@ This plan turns `documents/07-distribution-agnostic-intent-tool.md` into a C++17
 ## Goals and Constraints
 
 - Language: C++17, kept portable across current distributions.
-- Deliverable: one statically linked `intent` binary with no daemon and no interpreter dependency.
+- Deliverable: one statically linked `linux-engram` binary with no daemon and no interpreter dependency.
 - Runtime dependencies: C++ standard library, Linux `/proc` and `/sys`, `/etc/os-release`, XDG paths, native package-manager commands, and systemd commands where present.
 - Build dependencies: CMake, a C++17 compiler, Ninja or Make, and `clang-format`; no third-party runtime libraries.
 - No YAML, libcurl, libsystemd, or external JSON library in v0; use an internal JSON parser/writer and embedded provider catalog.
@@ -38,7 +38,7 @@ This plan turns `documents/07-distribution-agnostic-intent-tool.md` into a C++17
 - C++ build and unit-test verification is tool-gated: when CMake or a C++ compiler is absent, the wrapper test reports `SKIP: missing tool: <tool>` without failing `make test`, and `make test` does not assume `make program-build` ran first.
 - Link release builds statically (`-static` where the toolchain permits; otherwise static libstdc++/libgcc plus a documented libc dependency).
 - Provide a check that the release binary has no dynamic dependencies (`ldd` reports "not a dynamic executable").
-- Keep `intent` as a single executable with static libraries for modules; no runtime data files outside the binary except user-provided manifests and optional catalogs.
+- Keep `linux-engram` as a single executable with static libraries for modules; no runtime data files outside the binary except user-provided manifests and optional catalogs.
 - Tests: self-contained C++ unit executables built by CMake plus shell/CLI tests under `tests/`; no external test framework required.
 - Use CMake/CTest only if it stays optional; `make test` must run the project's existing test runner and include the new tests.
 - Add `scripts/program-install.sh` in a later milestone for release installation; it verifies checksums and never prompts.
@@ -145,8 +145,8 @@ sources/
 - Provider hints are advisory; constraints (native-first, open-source, version floor, offline, no-snap) and provider metadata determine selection.
 - Every required constraint maps to a typed probe or to an explicit owner attestation in the manifest `attestations` list with `id`, `constraint`, `subject`, `owner`, `date`, `expires`, `evidence`, and optional `renewed_from`; validation rejects an unbacked constraint, and check fails when a probe fails or an attestation is missing or expired.
 - Attestations use ISO dates: `expires` is optional and defaults to `date + 90 days`; when present it must be a valid ISO date after `date`. Only one attestation per constraint is active; renewal records a new date and expiry with `renewed_from` pointing to the prior `id`, supersedes the prior entry, and a superseded entry is ignored rather than failed. An entry referenced by another active entry's `renewed_from` is superseded and inactive. Manifest validation rejects multiple active attestations for one constraint, missing or cyclic `renewed_from` links, and a renewal that does not supersede its predecessor.
-- `intent validate` checks attestation structure, required-constraint binding, active-entry resolution, `renewed_from` links, and date ordering without comparing against today; an entry referenced by another active entry's `renewed_from` is superseded and inactive. `intent check`, plan, and apply preflight compare expiry against the current or `--today` UTC date, report PASS outside 14 days, WARN within 14 days, and FAIL when missing or expired, and a required attestation in the 14-day WARN window still permits apply with a visible warning while missing or expired blocks both.
-- `--today DATE` uses ISO `YYYY-MM-DD`, and a malformed or invalid date on plan, check, or apply exits 2 without mutation; `intent discover` accepts `--json` as an alias for `--format json`.
+- `linux-engram validate` checks attestation structure, required-constraint binding, active-entry resolution, `renewed_from` links, and date ordering without comparing against today; an entry referenced by another active entry's `renewed_from` is superseded and inactive. `linux-engram check`, plan, and apply preflight compare expiry against the current or `--today` UTC date, report PASS outside 14 days, WARN within 14 days, and FAIL when missing or expired, and a required attestation in the 14-day WARN window still permits apply with a visible warning while missing or expired blocks both.
+- `--today DATE` uses ISO `YYYY-MM-DD`, and a malformed or invalid date on plan, check, or apply exits 2 without mutation; `linux-engram discover` accepts `--json` as an alias for `--format json`.
 - Date comparisons use UTC calendar dates; `--today DATE` on plan, check, and apply overrides the current UTC date, and tests inject a fixed clock so checked-in fixtures never become time-stale.
 - Checks are typed probes, not shell strings:
     - `binary-present` / `binary-version-at-least`
@@ -163,7 +163,7 @@ sources/
     - `command-exit` only with policy opt-in and an argv array, timeout, and no shell
 - Secret entries have IDs, purpose, and required flags only; the tool refuses to serialize secret values.
 - The plaintext secrets file (`intent-secrets/v1`) lives outside the repository, defaults to `${XDG_CONFIG_HOME:-$HOME/.config}/intent/intent-secrets.json`, and is loaded only through an explicit `--secrets-file PATH` or that default path.
-- Secret values never appear in `argv`, child environments, JSON reports, undo records, logs, error messages, or `intent export`; secret-bearing output files default to mode `0600`.
+- Secret values never appear in `argv`, child environments, JSON reports, undo records, logs, error messages, or `linux-engram export`; secret-bearing output files default to mode `0600`.
 - Every check returns PASS/WARN/FAIL/UNKNOWN with evidence, command/argv, and timestamp.
 
 ## Discovery and Review
@@ -175,27 +175,27 @@ sources/
 - `intent_catalog.json` owns the intent catalog namespace and version and `sources/data/provider_catalog.json` owns the provider catalog version; discovery proposals record the `intent_rules.json` rule-catalog version and fired-rule identifiers, the approved manifest retains that rule-catalog version as provenance, and plan and apply reports record it with tool, intent catalog, provider catalog, and distro versions.
 - Discovery maps evidence to candidate intents with confidence and references to the rule that fired.
 - Residue candidates are reported separately and never auto-approved.
-- `intent discover` writes a proposal to stdout or a named file; it never writes a manifest in place.
-- Human confirmation is an explicit act: edit the proposal and run `intent validate`, or use the optional interactive review command later.
+- `linux-engram discover` writes a proposal to stdout or a named file; it never writes a manifest in place.
+- Human confirmation is an explicit act: edit the proposal and run `linux-engram validate`, or use the optional interactive review command later.
 - The approved manifest records a checksum of its own canonical form and the tool/catalog version that approved it.
 
 ## Planning and Applying
 
-- `intent plan` resolves providers in this order: explicit provider pin, ability preference, distro-native default, optional app layer, then unsupported/manual gap.
+- `linux-engram plan` resolves providers in this order: explicit provider pin, ability preference, distro-native default, optional app layer, then unsupported/manual gap.
 - The plan lists each action with a stable action ID, type, target, provider, reason, already-satisfied state, and acceptance checks.
 - Typed actions only: package install/remove, service enable/disable/restart, file create/modify from template, sysctl/setting, Flatpak install (optional), and `manual` steps.
 - Service actions declare system or user scope; user-scope actions run as the invoking user with that user's `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` through `systemctl --user`, and adapters report unsupported or manual before mutation when the requested scope cannot be reached safely.
 - No arbitrary shell action exists in v0. If an ability cannot be expressed as typed actions, the plan reports a manual step.
 - File-template actions declare the target path, owner, mode, conflict policy, and allowed root; path resolution rejects traversal and symlink escapes, a differing existing file is refused unless replacement is explicit, and secret-bearing targets use mode `0600` before content is written.
-- `intent apply` requires `--yes` or interactive confirmation and enforces the trust anchors in `documents/07-distribution-agnostic-intent-tool.md`; `--dry-run` prints the plan and changes nothing.
+- `linux-engram apply` requires `--yes` or interactive confirmation and enforces the trust anchors in `documents/07-distribution-agnostic-intent-tool.md`; `--dry-run` prints the plan and changes nothing.
 - Privilege model: apply never self-escalates; privileged runs start through `sudo` or as root. Under `sudo`, the secrets file must be a regular file owned by the invoking user with mode `0600`; a direct root invocation requires the default or explicit `--secrets-file` path to be a regular root-owned file with mode `0600`.
 - Preflight runs before the first mutation: it revalidates manifest trust and schema, policy constraints and required attestations, required secrets, provider support and hardware requirements, action targets and path policy, disk space, package-manager locks, metadata freshness, and network or offline mode; any failure stops with zero mutations.
 - Package metadata refresh runs through the native manager only when network is permitted and the manifest is not offline; offline apply requires a declared cache or fails closed.
-- `intent plan --json` emits a canonical plan digest: SHA-256 lowercase hex over canonical JSON of the `intent-plan/v1` payload with the `plan_digest` field omitted, using the same canonicalization rules as the manifest; `intent apply --plan FILE` recomputes the digest and refuses when the current plan differs from the reviewed plan unless the human re-approves it.
-- `intent plan` and `intent apply` accept `--secrets-file PATH`; planning validates schema, ownership, permissions, and required IDs without printing values.
-- Apply checks privileges, acquires a lock with owner and process identity and explicit stale-lock recovery, handles signals, writes an atomic journal and `intent-report/v1` JSON report, executes idempotently, and refuses to claim success until `intent check` passes.
+- `linux-engram plan --json` emits a canonical plan digest: SHA-256 lowercase hex over canonical JSON of the `intent-plan/v1` payload with the `plan_digest` field omitted, using the same canonicalization rules as the manifest; `linux-engram apply --plan FILE` recomputes the digest and refuses when the current plan differs from the reviewed plan unless the human re-approves it.
+- `linux-engram plan` and `linux-engram apply` accept `--secrets-file PATH`; planning validates schema, ownership, permissions, and required IDs without printing values.
+- Apply checks privileges, acquires a lock with owner and process identity and explicit stale-lock recovery, handles signals, writes an atomic journal and `intent-report/v1` JSON report, executes idempotently, and refuses to claim success until `linux-engram check` passes.
 - Resumable reports record `manifest_checksum`, `plan_digest`, host label, lock identity, timestamps, completed/pending/failed action IDs, and redacted failure reasons; secrets and raw personal data never appear. Apply writes to an explicit `--report FILE` or the default `${XDG_STATE_HOME:-$HOME/.local/state}/intent/reports/` directory and prints the path on exit 4. The default directory is created with mode `0700` and the report file with mode `0600`; under `sudo`, ownership follows the invoking user from `SUDO_UID` and `SUDO_GID`, while direct root invocation leaves the report root-owned. Explicit `--report FILE` uses the same modes and ownership rule, creates a missing parent with mode `0700`, preserves an existing parent directory's mode, and refuses symlink target or parent components. Reports are local workflow state outside the repository, never exported, and never included in offline bundles; display and JSON output remain sanitized.
-- `intent apply --resume REPORT` validates the report version and fields, refuses a tampered, incomplete, stale, or mismatched report, re-runs preflight, and continues only actions not yet verified.
+- `linux-engram apply --resume REPORT` validates the report version and fields, refuses a tampered, incomplete, stale, or mismatched report, re-runs preflight, and continues only actions not yet verified.
 - Secrets are used only by typed file-template actions; apply refuses insecure secret-file permissions and never writes values to world-readable files.
 - Package-manager rollback differs by distro; the undo record lists exact commands/files changed and any snapshot prerequisite that was not met.
 - Partial failures leave a resumable report and never silently continue to dependent actions.
@@ -213,14 +213,14 @@ sources/
 
 - Human-readable output by default; `--json` outputs stable schema-tagged JSON for automation.
 - Machine-readable outputs use schema tags fixed before implementation: `intent-discover/v1` for proposals, `intent-validate/v1` for validation, `intent-import/v1` for import results, `intent-plan/v1` for plans, `intent-check/v1` for check runs, `intent-diff/v1` for diffs, `intent-report/v1` for apply and resume, `intent-secrets-report/v1` for secrets command status, and `intent-bundle/v1` for offline bundles; manifest and secrets file formats remain `intent/v0` and `intent-secrets/v1`; M8 freezes these schemas rather than introducing new formats.
-- `intent-import/v1` records the manifest path, checksum status, schema status, catalog status, validation status, and errors without secret values; `intent import --output FILE --json` writes the manifest and emits only the JSON object, while `--json` alone suppresses the raw manifest.
+- `intent-import/v1` records the manifest path, checksum status, schema status, catalog status, validation status, and errors without secret values; `linux-engram import --output FILE --json` writes the manifest and emits only the JSON object, while `--json` alone suppresses the raw manifest.
 - JSON reports and logs use sanitized evidence and never include raw home paths, usernames, hostnames, private addresses, MAC addresses, process arguments, environment values, or secret values.
 - Exit 0: success (all required checks PASS; WARN allowed when no required check fails and any required constraint probe or attestation is unexpired, including required attestations in the 14-day WARN window).
 - Exit 1: verification/check failure, policy refusal, or unmet required installer-owned constraint reported as a manual prerequisite gap before mutation.
 - Exit 2: usage, schema, or malformed manifest.
 - Exit 3: unsupported provider or ability on this distribution.
 - Exit 4: apply failure needing attention, with a resumable state report.
-- Every command supports `--help` and prints the tool version; commands are non-interactive unless an explicit interactive option is used. Only `intent secrets set` may read a secret value from redirected standard input or an explicitly interactive no-echo prompt, and `intent apply` may request terminal confirmation when `--yes` is absent; all other commands fail rather than block on stdin.
+- Every command supports `--help` and prints the tool version; commands are non-interactive unless an explicit interactive option is used. Only `linux-engram secrets set` may read a secret value from redirected standard input or an explicitly interactive no-echo prompt, and `linux-engram apply` may request terminal confirmation when `--yes` is absent; all other commands fail rather than block on stdin.
 
 ## Milestones
 
@@ -229,12 +229,12 @@ sources/
 - Add `.clang-format`, `sources/CMakeLists.txt`, `sources/main.cpp`, `scripts/program-build.sh`, Makefile `program-build` target, and `make test` wiring that preserves the existing site `build` target.
 - Add the tool-gated C++ unit-test wrapper in a free `tests/60-79` slot; it builds inside `tests.out/<test-name>/build` and skips with the standard message when CMake or a C++ compiler is absent.
 - Implement `util/` text, filesystem, process argv execution, version, UTC clock/date handling, and JSON parser/writer with unit tests, fuzz or property tests, and explicit input-size and nesting limits.
-- Deliverable: `make program-build` produces `dataflow.out/build/bin/intent --version`; `make test` passes.
+- Deliverable: `make program-build` produces `dataflow.out/build/bin/linux-engram --version`; `make test` passes.
 - Exit criteria: warnings-as-errors clean; no external runtime libraries; static-link check documented; parser limits and fuzz/property tests pass.
 
 ### M1 — Manifest core and validation
 
-- Implement `core/` model, schema, manifest read/write, canonical checksum, and `intent validate`.
+- Implement `core/` model, schema, manifest read/write, canonical checksum, and `linux-engram validate`.
 - Add round-trip, malformed JSON, duplicate-key, missing-field, unknown-schema, unknown-catalog, incompatible-catalog, unbacked-constraint, attestation structure/date-ordering, multiple-active, cyclic-renewal, and expired-superseded-entry tests; validation accepts structurally valid expired attestations and does not compare against today.
 - Add `--json` validation tests asserting `intent-validate/v1` schema tags and error reporting.
 - Add canonical JSON and checksum test vectors and a version-compatibility test matrix.
@@ -243,7 +243,7 @@ sources/
 
 ### M1.5 — Manifest-to-check vertical slice
 
-- Build a minimal slice from the M1 example manifest: `intent validate`, narrow `intent plan --json` for one ability on Ubuntu and Fedora fixtures, `intent check` with typed probes, and `intent apply --dry-run`.
+- Build a minimal slice from the M1 example manifest: `linux-engram validate`, narrow `linux-engram plan --json` for one ability on Ubuntu and Fedora fixtures, `linux-engram check` with typed probes, and `linux-engram apply --dry-run`.
 - Keep full discovery and broad adapters out of this spike; extend the slice in M3 and M4 rather than duplicating it.
 - For this host's rebuild, `documents/02-deducing-intent.md` supplies the candidate manifest while discovery waits.
 - Exit criteria: one hand-written manifest validates, plans, checks, and dry-runs on Ubuntu and Fedora fixtures, and any schema, provider, or check gaps are recorded before M2-M4 continue.
@@ -251,24 +251,24 @@ sources/
 ### M2 — Read-only discovery
 
 - Implement `discover/` probes and versioned rule catalog; add fixture host trees for Ubuntu, Fedora, and a minimal system, including desktop-entry, user-service, printer, and hardware fixtures. Static fixtures live under `dataflow.in/` or are generated synthetically from test data, never copied from raw host output.
-- `intent discover` emits proposed intents, evidence, confidence, and residue candidates without touching the host; it sanitizes output before writing and keeps raw evidence local and outside Git.
+- `linux-engram discover` emits proposed intents, evidence, confidence, and residue candidates without touching the host; it sanitizes output before writing and keeps raw evidence local and outside Git.
 - Add tests for privacy exclusions, opt-in usage evidence, output sanitization, hardware and desktop probes, missing tools, rule matching, rule-catalog version and fired-rule provenance, and `intent-discover/v1` schema tagging.
 - Run a separate current-host discovery check declared with prerequisites and kept outside `make test` in an explicit live-state runner; it writes raw evidence outside the repository and writes only a sanitized proposal to an explicit output path.
 - Exit criteria: `make test` passes against sanitized fixtures with no host reads; the live-state current-host check produces reviewable redacted proposals and no files are changed.
 
 ### M3 — Provider catalog and planner
 
-- Implement `plan/` catalog loader, resolver, constraint checks, and `intent plan --json`.
+- Implement `plan/` catalog loader, resolver, constraint checks, and `linux-engram plan --json`.
 - Add `adapter_apt` and `adapter_dnf` query/render support with fixture package databases or fake command shims.
 - Add tests for native-first selection, explicit pin, fallback, conflict, unsupported ability, provider catalog version compatibility, local provider-catalog override schema/version/raw-file-SHA-256 checksum validation and changed-checksum refusal, unmet hardware requirements, stable action IDs, `intent-plan/v1` schema tagging, `plan_digest` golden vectors, and provenance field names `intent_catalog`, `provider_catalog`, `rule_catalog`, `tool_version`, `distro`, and `check_results`.
 - Exit criteria: the same manifest plans cleanly for Ubuntu and Fedora fixtures without hidden package translation and reports unmet hardware requirements as gaps.
 
 ### M4 — Apply and check MVP
 
-- Implement typed actions, permission checks, lock, dry-run, confirmation, undo notes, and `intent check` probe runner.
+- Implement typed actions, permission checks, lock, dry-run, confirmation, undo notes, and `linux-engram check` probe runner.
 - Implement the full typed probe set: binary/version, package, system and user service, path/file, loopback port, desktop entry, MIME/default handler, XDG handler, GNOME extension, Flatpak, printer queue, hardware capability, memory, disk free, block-device encryption, and constraint attestation.
 - Support packages, system and user services, simple file templates, and attestation expiry checks for apt/dnf/systemd.
-- Add `intent secrets template`, `secrets check`, and `secrets set` with mode `0600` enforcement, atomic writes, no-value-output tests, and refusal of group/other-readable files.
+- Add `linux-engram secrets template`, `secrets check`, and `secrets set` with mode `0600` enforcement, atomic writes, no-value-output tests, and refusal of group/other-readable files.
 - Add a privilege and ownership test matrix: portable unit tests inject ownership and UID metadata with ordinary fixture files; real root and `sudo` ownership and mode checks belong to a declared live-state test kept outside `make test`.
 - Add resumable-report schema, tamper, mismatch, and resume-preflight tests plus UTC, `--today`, and malformed-`--today` exit-2 tests; add default and explicit `--report FILE` path tests under sandboxed `XDG_STATE_HOME`, exit-4 path reporting tests, report directory `0700`, file `0600`, missing-parent creation, existing-parent-mode preservation, symlink target and parent-component refusal, and `sudo` ownership tests.
 - Add check, plan, and apply preflight expiry tests: structurally valid expired attestations fail check and preflight with nonzero exit, while validation accepts them and a superseded expired entry is ignored; add `intent-validate/v1`, `intent-import/v1`, `intent-check/v1`, `intent-diff/v1`, `intent-report/v1`, and `intent-secrets-report/v1` schema-tag tests.
@@ -277,10 +277,10 @@ sources/
 
 ### M5 — Approval, export, and backup workflow
 
-- Add manifest canonicalization test vectors for UTF-8 key ordering, whitespace, escaping, numbers, and trailing newline; verify export/import SHA-256 sidecar round-trip, strict sidecar format (reject missing, truncated, uppercase, and extra-content files), default manifest/checksum paths, parent-directory creation, atomic pair writes, overwrite refusal on default targets, and explicit-path overwrite behavior; add `intent import` round-trip, missing-checksum, tamper, unknown-schema, `--output + --json` combination, and `intent-import/v1` field and no-secret tests; add `intent diff`; detached signature verification with an external `gpg`/`minisign` helper is deferred beyond v0 per OQ-06.
+- Add manifest canonicalization test vectors for UTF-8 key ordering, whitespace, escaping, numbers, and trailing newline; verify export/import SHA-256 sidecar round-trip, strict sidecar format (reject missing, truncated, uppercase, and extra-content files), default manifest/checksum paths, parent-directory creation, atomic pair writes, overwrite refusal on default targets, and explicit-path overwrite behavior; add `linux-engram import` round-trip, missing-checksum, tamper, unknown-schema, `--output + --json` combination, and `intent-import/v1` field and no-secret tests; add `linux-engram diff`; detached signature verification with an external `gpg`/`minisign` helper is deferred beyond v0 per OQ-06.
 - Add the `intent-bundle/v1` offline bundle manifest format with schema version, creation date, manifest checksum, optional template path and checksum entries, optional package cache reference and checksum, and a transport note; secrets are never included, bundle templates are checksum-verified and bound only to manifest-declared file-template actions within allowed roots, and bundle encryption is an external wrapper with no keys embedded in the schema.
 - Add repository hygiene tests for ignored secret filenames, trackable secret-file detection, and sanitized export output; keep the publish leak gate clean.
-- Refine review workflow text output; add `intent review` only if editing a proposal file proves insufficient.
+- Refine review workflow text output; add `linux-engram review` only if editing a proposal file proves insufficient.
 - Exit criteria: export and import round-trip; tampered manifest/checksum is refused; secrets and raw personal paths never appear in output; secret-file permission or schema failures exit nonzero; sanitized manifests and reports pass the leak gate; bundle template checksum or path-policy violations are refused.
 
 ### M6 — Minimal-dependency bootstrap and early install
@@ -299,7 +299,7 @@ sources/
 
 ### M8 — Drift checks and stabilization
 
-- Freeze the declared JSON schemas (`intent-discover/v1`, `intent-validate/v1`, `intent-import/v1`, `intent-plan/v1`, `intent-check/v1`, `intent-diff/v1`, `intent-report/v1`, `intent-secrets-report/v1`, `intent-bundle/v1`, plus `intent/v0` and `intent-secrets/v1` file formats) and add a read-only `intent check` timer example.
+- Freeze the declared JSON schemas (`intent-discover/v1`, `intent-validate/v1`, `intent-import/v1`, `intent-plan/v1`, `intent-check/v1`, `intent-diff/v1`, `intent-report/v1`, `intent-secrets-report/v1`, `intent-bundle/v1`, plus `intent/v0` and `intent-secrets/v1` file formats) and add a read-only `linux-engram check` timer example.
 - Harden adapter error handling, timeouts, cancellation, and partial-failure recovery.
 - Freeze `intent/v0` with migration notes before adding `intent/v1` features.
 - Exit criteria: repeatable checks on two distro fixtures; documented support matrix and limitations.
@@ -333,7 +333,7 @@ sources/
 
 ## Definition of Done for the First Useful Release
 
-- `intent validate`, `intent discover`, `intent plan`, `intent check`, `intent apply --dry-run`, and `intent apply --yes` work for Ubuntu/Debian and Fedora fixtures.
+- `linux-engram validate`, `linux-engram discover`, `linux-engram plan`, `linux-engram check`, `linux-engram apply --dry-run`, and `linux-engram apply --yes` work for Ubuntu/Debian and Fedora fixtures.
 - The approved manifest for this host round-trips through export/import and validates, and discovery and reports are sanitized.
 - The plaintext secrets file template/check/set workflow works outside Git, refuses insecure permissions, and never leaks values into output.
 - Required constraints are enforced by typed probes or unexpired owner attestations.

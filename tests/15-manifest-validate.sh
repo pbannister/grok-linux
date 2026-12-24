@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Manifest validation test: builds the tool and checks intent validate on the
+# Manifest validation test: builds the tool and checks linux-engram validate on the
 # example fixture and malformed variants.
 #
 # Tier: tool-gated (cmake, C++ compiler, python3).
@@ -20,7 +20,7 @@ fi
 
 DIRECTORY_TEST=$(test_output_directory)
 DIRECTORY_BUILD="$DIRECTORY_TEST/build"
-FILE_BINARY="$DIRECTORY_BUILD/bin/intent"
+FILE_BINARY="$DIRECTORY_BUILD/bin/linux-engram"
 FILE_FIXTURE="$REPOSITORY_ROOT/dataflow.in/intent-v0-example.json"
 
 if ! output_build=$(sh "$REPOSITORY_ROOT/scripts/program-build.sh" "$DIRECTORY_BUILD" 2>&1); then

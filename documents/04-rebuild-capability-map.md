@@ -41,7 +41,7 @@ The rebuild proceeds in order, and each gate must pass before the next phase sta
     - Gate: the new host boots encrypted and its recovery environment works.
 6. **Restore and apply.**
     - Copy the verified binary and manifest, check and apply secrets, run the plan and dry-run, apply, then restore data.
-    - Gate: `intent check` passes every required ability and the restore is verified.
+    - Gate: `linux-engram check` passes every required ability and the restore is verified.
 7. **Accept and cut over.**
     - Complete the acceptance checklist, keep the old host as a read-only rollback until acceptance is accepted, then decommission and sanitize it.
     - Gate: the owner accepts the result and the rollback window closes.
