@@ -30,6 +30,12 @@ Requirements: `prompts/features/04-intent-configuration-tool.md`.
 * [ ] M7 — Distribution breadth: Arch and openSUSE adapters, optional Flatpak/Nix/chezmoi backends, distro fixture sweep.
 * [ ] M8 — Drift checks and stabilization: read-only check timer example, failure hardening, declared JSON schema freeze (`intent-*` and file formats), support matrix.
 
+## Improvements
+
+* [ ] Make `json_value_o` copy nested arrays and objects by value instead of sharing mutable pointers.
+* [ ] Validate an optional manifest `provider_catalog` pin against the embedded provider catalog.
+* [ ] Make `intent check` honor the `required` flag for exit status and overall report status.
+
 ## Host Open Questions
 
 See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent questions on telephony, Nix, ROCm, multilingual input, Wine, and OVS/LXC.
