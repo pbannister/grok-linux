@@ -50,8 +50,37 @@ done
 if ! output_check=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" check --manifest "$FILE_FIXTURE" --json); then
     fail_test '16-vertical-slice' "check failed: $output_check"
 fi
-printf '%s\n' "$output_check" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["schema"]=="intent-check/v1"; assert d["status"]=="PASS"; assert all(r["status"]=="PASS" for r in d["results"])' \
+printf '%s\n' "$output_check" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["schema"]=="intent-check/v1"; assert d["status"]=="PASS"; assert all(r["status"]=="PASS" and r["required"] is True for r in d["results"])' \
     || fail_test '16-vertical-slice' 'check output has the wrong shape'
+
+python3 - "$FILE_FIXTURE" "$DIRECTORY_TEST" <<'PY'
+import json
+import pathlib
+import sys
+
+fixture = pathlib.Path(sys.argv[1])
+outdir = pathlib.Path(sys.argv[2])
+data = json.loads(fixture.read_text())
+optional = json.loads(json.dumps(data))
+optional["intents"][0]["required"] = False
+optional["intents"][0]["abilities"][0]["checks"][0]["name"] = "intent-no-such-binary"
+(outdir / "optional-fail.json").write_text(json.dumps(optional))
+required = json.loads(json.dumps(optional))
+required["intents"][0]["required"] = True
+(outdir / "required-fail.json").write_text(json.dumps(required))
+PY
+
+if ! output_optional=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" check --manifest "$DIRECTORY_TEST/optional-fail.json" --json); then
+    fail_test '16-vertical-slice' "optional failure changed the exit status: $output_optional"
+fi
+printf '%s\n' "$output_optional" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="WARN"; assert d["results"][0]["status"]=="FAIL"; assert d["results"][0]["required"] is False' \
+    || fail_test '16-vertical-slice' 'optional failure output has the wrong shape'
+
+if output_required=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" check --manifest "$DIRECTORY_TEST/required-fail.json" --json); then
+    fail_test '16-vertical-slice' 'required failure returned success'
+fi
+printf '%s\n' "$output_required" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="FAIL"; assert d["results"][0]["status"]=="FAIL"; assert d["results"][0]["required"] is True' \
+    || fail_test '16-vertical-slice' 'required failure output has the wrong shape'
 
 if ! output_dry=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --dry-run --json); then
     fail_test '16-vertical-slice' "apply dry-run failed: $output_dry"

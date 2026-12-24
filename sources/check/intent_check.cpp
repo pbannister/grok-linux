@@ -13,7 +13,8 @@ intent_check_result_o intent_check_run(const intent_manifest_o& o_manifest,
                                        const std::string& s_today) {
     intent_check_result_o o_result;
     json_value_o o_results = json_make_array();
-    bool has_failure = false;
+    bool has_required_failure = false;
+    bool has_optional_failure = false;
     bool has_unknown = false;
     bool has_warn = false;
     for (const intent_entry_o& o_entry : o_manifest.list_intents) {
@@ -42,7 +43,11 @@ intent_check_result_o intent_check_run(const intent_manifest_o& o_manifest,
                 json_array_push(o_checks, std::move(o_check_result));
                 if ("FAIL" == o_probe.s_status) {
                     s_ability_status = "FAIL";
-                    has_failure = true;
+                    if (o_entry.is_required) {
+                        has_required_failure = true;
+                    } else {
+                        has_optional_failure = true;
+                    }
                 } else if ("UNKNOWN" == o_probe.s_status && "FAIL" != s_ability_status) {
                     s_ability_status = "UNKNOWN";
                     has_unknown = true;
@@ -53,19 +58,20 @@ intent_check_result_o intent_check_run(const intent_manifest_o& o_manifest,
             }
             json_object_set(o_ability_result, "intent", json_make_string(o_entry.s_id));
             json_object_set(o_ability_result, "ability", json_make_string(o_ability.s_id));
+            json_object_set(o_ability_result, "required", json_make_bool(o_entry.is_required));
             json_object_set(o_ability_result, "status", json_make_string(s_ability_status));
             json_object_set(o_ability_result, "checks", std::move(o_checks));
             json_array_push(o_results, std::move(o_ability_result));
         }
     }
-    o_result.has_failure = has_failure;
-    o_result.is_ok = !has_failure;
-    if (has_failure) {
+    o_result.has_failure = has_required_failure;
+    o_result.is_ok = !has_required_failure;
+    if (has_required_failure) {
         o_result.s_status = "FAIL";
+    } else if (has_optional_failure || has_warn) {
+        o_result.s_status = "WARN";
     } else if (has_unknown) {
         o_result.s_status = "UNKNOWN";
-    } else if (has_warn) {
-        o_result.s_status = "WARN";
     } else {
         o_result.s_status = "PASS";
     }
