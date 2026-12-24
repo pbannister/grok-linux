@@ -10,8 +10,10 @@ namespace intent {
 
 struct provider_resolution_o {
     bool is_found = false;
+    bool is_conflict = false;
     provider_entry_o provider;
     std::string s_reason;
+    std::string s_error;
 };
 
 provider_resolution_o provider_resolve(const provider_catalog_o& o_catalog,

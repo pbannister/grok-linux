@@ -9,6 +9,7 @@
 #include "core/intent_version.h"
 #include "discover/discovery_engine.h"
 #include "plan/intent_plan.h"
+#include "plan/provider_catalog.h"
 #include "util/clock.h"
 #include "util/file_system.h"
 #include "util/json.h"
@@ -189,18 +190,37 @@ void print_validation_json(const std::string& s_manifest_path,
     std::cout << json_write_compact(o_output) << "\n";
 }
 
+bool load_provider_catalog_id(const std::string& s_path, std::string& s_catalog_id,
+                              std::string& s_error) {
+    provider_catalog_o o_catalog;
+    std::string s_checksum;
+    std::vector<intent_error_o> list_errors;
+    if (!provider_catalog_load_file(s_path, o_catalog, s_checksum, list_errors)) {
+        s_error =
+            list_errors.empty() ? "provider catalog load failed" : list_errors.front().s_message;
+        return false;
+    }
+    s_catalog_id = o_catalog.s_namespace + "/" + o_catalog.s_version;
+    return true;
+}
+
 int run_validate(int i_argument_count, char** p_arguments) {
     std::string s_manifest_path = intent_manifest_default_path();
+    std::string s_provider_catalog_path;
     bool is_json = false;
     for (int i_index = 2; i_index < i_argument_count; ++i_index) {
         const std::string s_argument = p_arguments[i_index];
-        if ("--manifest" == s_argument) {
+        if ("--manifest" == s_argument || "--provider-catalog" == s_argument) {
             if (i_argument_count <= i_index + 1) {
-                std::cerr << "intent: --manifest requires a path\n";
+                std::cerr << "intent: " << s_argument << " requires a path\n";
                 return 2;
             }
             ++i_index;
-            s_manifest_path = p_arguments[i_index];
+            if ("--manifest" == s_argument) {
+                s_manifest_path = p_arguments[i_index];
+            } else {
+                s_provider_catalog_path = p_arguments[i_index];
+            }
             continue;
         }
         if ("--json" == s_argument) {
@@ -214,18 +234,33 @@ int run_validate(int i_argument_count, char** p_arguments) {
         std::cerr << "intent: unsupported validate option: " << s_argument << "\n";
         return 2;
     }
-    const intent_validate_result_o o_result = intent_validate_file(s_manifest_path);
-    if (is_json) {
-        print_validation_json(s_manifest_path, o_result);
-    } else if (o_result.is_ok) {
-        std::cout << "manifest valid: " << s_manifest_path << "\n";
-    } else {
-        for (const intent_error_o& o_error : o_result.list_errors) {
-            std::cerr << "intent: " << intent_error_kind_name(o_error.kind) << ": "
-                      << o_error.s_message << "\n";
+    std::string s_provider_catalog_id;
+    if (!s_provider_catalog_path.empty()) {
+        std::string s_error;
+        if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
+            std::cerr << "intent: provider catalog: " << s_error << "\n";
+            return 2;
         }
     }
-    return o_result.is_ok ? 0 : 2;
+    const intent_validate_result_o o_result =
+        intent_validate_file(s_manifest_path, s_provider_catalog_id);
+    if (!o_result.is_ok) {
+        if (is_json) {
+            print_validation_json(s_manifest_path, o_result);
+        } else {
+            for (const intent_error_o& o_error : o_result.list_errors) {
+                std::cerr << "intent: " << intent_error_kind_name(o_error.kind) << ": "
+                          << o_error.s_message << "\n";
+            }
+        }
+        return 2;
+    }
+    if (is_json) {
+        print_validation_json(s_manifest_path, o_result);
+    } else {
+        std::cout << "manifest valid: " << s_manifest_path << "\n";
+    }
+    return 0;
 }
 
 void print_manifest_errors(const intent_validate_result_o& o_result) {
@@ -238,10 +273,13 @@ void print_manifest_errors(const intent_validate_result_o& o_result) {
 int run_plan(int i_argument_count, char** p_arguments) {
     std::string s_manifest_path = intent_manifest_default_path();
     std::string s_distro = "auto";
+    std::string s_host_root = "/";
+    std::string s_provider_catalog_path;
     bool is_json = false;
     for (int i_index = 2; i_index < i_argument_count; ++i_index) {
         const std::string s_argument = p_arguments[i_index];
-        if ("--manifest" == s_argument || "--distro" == s_argument) {
+        if ("--manifest" == s_argument || "--distro" == s_argument || "--root" == s_argument ||
+            "--provider-catalog" == s_argument) {
             if (i_argument_count <= i_index + 1) {
                 std::cerr << "intent: " << s_argument << " requires a value\n";
                 return 2;
@@ -249,8 +287,12 @@ int run_plan(int i_argument_count, char** p_arguments) {
             ++i_index;
             if ("--manifest" == s_argument) {
                 s_manifest_path = p_arguments[i_index];
-            } else {
+            } else if ("--distro" == s_argument) {
                 s_distro = p_arguments[i_index];
+            } else if ("--root" == s_argument) {
+                s_host_root = p_arguments[i_index];
+            } else {
+                s_provider_catalog_path = p_arguments[i_index];
             }
             continue;
         }
@@ -265,16 +307,29 @@ int run_plan(int i_argument_count, char** p_arguments) {
         std::cerr << "intent: unsupported plan option: " << s_argument << "\n";
         return 2;
     }
-    const intent_validate_result_o o_valid = intent_validate_file(s_manifest_path);
+    std::string s_provider_catalog_id;
+    if (!s_provider_catalog_path.empty()) {
+        std::string s_error;
+        if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
+            std::cerr << "intent: provider catalog: " << s_error << "\n";
+            return 2;
+        }
+    }
+    const intent_validate_result_o o_valid =
+        intent_validate_file(s_manifest_path, s_provider_catalog_id);
     if (!o_valid.is_ok) {
         print_manifest_errors(o_valid);
         return 2;
     }
     if ("auto" == s_distro) {
-        s_distro = intent_plan_detect_distro();
+        s_distro = intent_plan_detect_distro(s_host_root);
     }
+    intent_plan_options_o o_options;
+    o_options.s_distro = s_distro;
+    o_options.s_host_root = s_host_root;
+    o_options.s_provider_catalog_path = s_provider_catalog_path;
     const intent_plan_result_o o_plan =
-        intent_plan_build(o_valid.manifest, o_valid.s_checksum_sha256, s_distro);
+        intent_plan_build_with_options(o_valid.manifest, o_valid.s_checksum_sha256, o_options);
     if (!o_plan.is_ok) {
         std::cerr << "intent: plan failed: " << o_plan.s_error << "\n";
         return 2;
@@ -360,11 +415,14 @@ int run_apply(int i_argument_count, char** p_arguments) {
     std::string s_manifest_path = intent_manifest_default_path();
     std::string s_distro = "auto";
     std::string s_today;
+    std::string s_host_root = "/";
+    std::string s_provider_catalog_path;
     bool is_dry_run = false;
     bool is_json = false;
     for (int i_index = 2; i_index < i_argument_count; ++i_index) {
         const std::string s_argument = p_arguments[i_index];
-        if ("--manifest" == s_argument || "--distro" == s_argument || "--today" == s_argument) {
+        if ("--manifest" == s_argument || "--distro" == s_argument || "--today" == s_argument ||
+            "--root" == s_argument || "--provider-catalog" == s_argument) {
             if (i_argument_count <= i_index + 1) {
                 std::cerr << "intent: " << s_argument << " requires a value\n";
                 return 2;
@@ -374,8 +432,12 @@ int run_apply(int i_argument_count, char** p_arguments) {
                 s_manifest_path = p_arguments[i_index];
             } else if ("--distro" == s_argument) {
                 s_distro = p_arguments[i_index];
-            } else {
+            } else if ("--today" == s_argument) {
                 s_today = p_arguments[i_index];
+            } else if ("--root" == s_argument) {
+                s_host_root = p_arguments[i_index];
+            } else {
+                s_provider_catalog_path = p_arguments[i_index];
             }
             continue;
         }
@@ -403,16 +465,29 @@ int run_apply(int i_argument_count, char** p_arguments) {
         std::cerr << "intent: mutation requires later milestones; use --dry-run\n";
         return 2;
     }
-    const intent_validate_result_o o_valid = intent_validate_file(s_manifest_path);
+    std::string s_provider_catalog_id;
+    if (!s_provider_catalog_path.empty()) {
+        std::string s_error;
+        if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
+            std::cerr << "intent: provider catalog: " << s_error << "\n";
+            return 2;
+        }
+    }
+    const intent_validate_result_o o_valid =
+        intent_validate_file(s_manifest_path, s_provider_catalog_id);
     if (!o_valid.is_ok) {
         print_manifest_errors(o_valid);
         return 2;
     }
     if ("auto" == s_distro) {
-        s_distro = intent_plan_detect_distro();
+        s_distro = intent_plan_detect_distro(s_host_root);
     }
+    intent_plan_options_o o_options;
+    o_options.s_distro = s_distro;
+    o_options.s_host_root = s_host_root;
+    o_options.s_provider_catalog_path = s_provider_catalog_path;
     const intent_plan_result_o o_plan =
-        intent_plan_build(o_valid.manifest, o_valid.s_checksum_sha256, s_distro);
+        intent_plan_build_with_options(o_valid.manifest, o_valid.s_checksum_sha256, o_options);
     if (!o_plan.is_ok) {
         std::cerr << "intent: plan failed: " << o_plan.s_error << "\n";
         return 2;

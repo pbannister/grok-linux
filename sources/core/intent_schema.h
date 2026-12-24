@@ -18,9 +18,12 @@ struct intent_validate_result_o {
     std::vector<intent_error_o> list_errors;
 };
 
-intent_validate_result_o intent_schema_validate(const json_value_o& o_root);
-intent_validate_result_o intent_validate_text(const std::string& s_text);
-intent_validate_result_o intent_validate_file(const std::string& s_path);
+intent_validate_result_o intent_schema_validate(const json_value_o& o_root,
+                                                const std::string& s_provider_catalog_id = "");
+intent_validate_result_o intent_validate_text(const std::string& s_text,
+                                              const std::string& s_provider_catalog_id = "");
+intent_validate_result_o intent_validate_file(const std::string& s_path,
+                                              const std::string& s_provider_catalog_id = "");
 
 } // namespace intent
 

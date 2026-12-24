@@ -255,8 +255,18 @@ bool validate_catalog(const intent_manifest_o& o_manifest,
 }
 
 bool validate_provider_catalog_pin(const intent_manifest_o& o_manifest,
+                                   const std::string& s_provider_catalog_override,
                                    std::vector<intent_error_o>& list_errors) {
     if (o_manifest.s_provider_catalog.empty()) {
+        return true;
+    }
+    if (!s_provider_catalog_override.empty()) {
+        if (s_provider_catalog_override != o_manifest.s_provider_catalog) {
+            add_error(list_errors, intent_error_kind_e::catalog,
+                      "unknown or incompatible provider catalog: " + o_manifest.s_provider_catalog +
+                          "; migration required for " + s_provider_catalog_override);
+            return false;
+        }
         return true;
     }
     const json_parse_result_o o_parse = json_parse(A_PROVIDER_CATALOG_JSON);
@@ -486,7 +496,8 @@ intent_validate_result_o make_result_failure(std::vector<intent_error_o> list_er
 
 } // namespace
 
-intent_validate_result_o intent_schema_validate(const json_value_o& o_root) {
+intent_validate_result_o intent_schema_validate(const json_value_o& o_root,
+                                                const std::string& s_provider_catalog_id) {
     intent_validate_result_o result;
     intent_manifest_o o_manifest;
     if (!intent_model_from_json(o_root, o_manifest, result.list_errors)) {
@@ -562,7 +573,7 @@ intent_validate_result_o intent_schema_validate(const json_value_o& o_root) {
     if (!validate_catalog(o_manifest, result.list_errors)) {
         return make_result_failure(std::move(result.list_errors));
     }
-    if (!validate_provider_catalog_pin(o_manifest, result.list_errors)) {
+    if (!validate_provider_catalog_pin(o_manifest, s_provider_catalog_id, result.list_errors)) {
         return make_result_failure(std::move(result.list_errors));
     }
     std::set<std::string> set_active_constraints;
@@ -612,7 +623,8 @@ intent_validate_result_o intent_schema_validate(const json_value_o& o_root) {
     return result;
 }
 
-intent_validate_result_o intent_validate_text(const std::string& s_text) {
+intent_validate_result_o intent_validate_text(const std::string& s_text,
+                                              const std::string& s_provider_catalog_id) {
     const json_parse_result_o o_parse = json_parse(s_text);
     if (!o_parse.is_ok) {
         std::vector<intent_error_o> list_errors;
@@ -621,10 +633,11 @@ intent_validate_result_o intent_validate_text(const std::string& s_text) {
                       o_parse.s_error);
         return make_result_failure(std::move(list_errors));
     }
-    return intent_schema_validate(o_parse.value);
+    return intent_schema_validate(o_parse.value, s_provider_catalog_id);
 }
 
-intent_validate_result_o intent_validate_file(const std::string& s_path) {
+intent_validate_result_o intent_validate_file(const std::string& s_path,
+                                              const std::string& s_provider_catalog_id) {
     std::string s_text;
     std::string s_error;
     if (!intent_manifest_read_file_text(s_path, s_text, s_error)) {
@@ -632,7 +645,7 @@ intent_validate_result_o intent_validate_file(const std::string& s_path) {
         add_error(list_errors, intent_error_kind_e::io, s_error);
         return make_result_failure(std::move(list_errors));
     }
-    return intent_validate_text(s_text);
+    return intent_validate_text(s_text, s_provider_catalog_id);
 }
 
 } // namespace intent

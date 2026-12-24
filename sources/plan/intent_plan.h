@@ -10,6 +10,12 @@
 
 namespace intent {
 
+struct intent_plan_options_o {
+    std::string s_distro;
+    std::string s_host_root = "/";
+    std::string s_provider_catalog_path;
+};
+
 struct intent_plan_result_o {
     bool is_ok = false;
     bool has_gaps = false;
@@ -20,10 +26,13 @@ struct intent_plan_result_o {
     std::string s_error;
 };
 
-std::string intent_plan_detect_distro();
+std::string intent_plan_detect_distro(const std::string& s_host_root = "/");
 intent_plan_result_o intent_plan_build(const intent_manifest_o& o_manifest,
                                        const std::string& s_manifest_checksum,
                                        const std::string& s_distro);
+intent_plan_result_o intent_plan_build_with_options(const intent_manifest_o& o_manifest,
+                                                    const std::string& s_manifest_checksum,
+                                                    const intent_plan_options_o& o_options);
 
 } // namespace intent
 

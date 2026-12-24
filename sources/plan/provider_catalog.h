@@ -8,6 +8,12 @@
 
 namespace intent {
 
+struct provider_hardware_o {
+    int i_memory_mb_min = 0;
+    int i_disk_free_mb_min = 0;
+    bool is_vulkan_required = false;
+};
+
 struct provider_entry_o {
     std::string s_id;
     std::string s_ability;
@@ -17,6 +23,7 @@ struct provider_entry_o {
     std::string s_app_layer;
     std::string s_version_floor;
     bool is_proprietary = false;
+    provider_hardware_o hardware;
 };
 
 struct provider_catalog_o {
@@ -28,6 +35,11 @@ struct provider_catalog_o {
 
 bool provider_catalog_load_embedded(provider_catalog_o& o_catalog,
                                     std::vector<intent_error_o>& list_errors);
+bool provider_catalog_load_text(const std::string& s_text, provider_catalog_o& o_catalog,
+                                std::vector<intent_error_o>& list_errors);
+bool provider_catalog_load_file(const std::string& s_path, provider_catalog_o& o_catalog,
+                                std::string& s_checksum_sha256,
+                                std::vector<intent_error_o>& list_errors);
 
 } // namespace intent
 
