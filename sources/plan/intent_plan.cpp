@@ -168,6 +168,9 @@ std::string intent_plan_detect_distro(const std::string& s_host_root) {
             if ("fedora" == s_id || "rhel" == s_id || "centos" == s_id) {
                 return "fedora";
             }
+            if ("omarchy" == s_id) {
+                return "omarchy";
+            }
             if ("arch" == s_id || "manjaro" == s_id || "endeavouros" == s_id) {
                 return "arch";
             }

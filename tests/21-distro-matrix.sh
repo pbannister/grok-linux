@@ -1,7 +1,7 @@
 #!/bin/sh
 #
-# Distribution-matrix test: plan coverage for Ubuntu, Fedora, Arch, and
-# openSUSE fixtures, including distro auto-detection and provider selection.
+# Distribution-matrix test: plan coverage for Ubuntu, Fedora, Arch, Omarchy,
+# and openSUSE fixtures, including distro auto-detection and provider selection.
 #
 # Tier: tool-gated (cmake, C++ compiler, python3).
 set -eu
@@ -38,7 +38,7 @@ done
 printf '%s\n' 'cryptroot /dev/test none luks' > "$DIRECTORY_ROOT/etc/crypttab"
 printf '%s\n' 'MemTotal:       16384 kB' > "$DIRECTORY_ROOT/proc/meminfo"
 
-for distro_name in ubuntu fedora arch opensuse; do
+for distro_name in ubuntu fedora arch opensuse omarchy; do
     if ! output_plan=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" plan --manifest "$FILE_FIXTURE" --root "$DIRECTORY_ROOT" --today 2026-12-23 --distro "$distro_name" --json); then
         fail_test '21-distro-matrix' "plan failed for $distro_name: $output_plan"
     fi
@@ -58,6 +58,13 @@ if ! output_arch=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" plan --manifest "
 fi
 printf '%s\n' "$output_arch" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["distro"]=="arch"; assert all(a["provider"]=="pacman" for a in d["actions"])' \
     || fail_test '21-distro-matrix' 'auto-detected arch plan is wrong'
+
+printf '%s\n' 'ID=omarchy' 'ID_LIKE=arch' > "$DIRECTORY_ROOT/etc/os-release"
+if ! output_omarchy=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" plan --manifest "$FILE_FIXTURE" --root "$DIRECTORY_ROOT" --today 2026-12-23 --json); then
+    fail_test '21-distro-matrix' 'auto-detect omarchy failed'
+fi
+printf '%s\n' "$output_omarchy" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["distro"]=="omarchy"; assert all(a["provider"]=="pacman" for a in d["actions"]); assert any(a["id"]=="build-c-cpp-omarchy-build-essential" for a in d["actions"])' \
+    || fail_test '21-distro-matrix' 'auto-detected omarchy plan is wrong'
 
 printf '%s\n' 'ID="opensuse-leap"' > "$DIRECTORY_ROOT/etc/os-release"
 if ! output_suse=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" plan --manifest "$FILE_FIXTURE" --root "$DIRECTORY_ROOT" --today 2026-12-23 --json); then

@@ -194,7 +194,8 @@ The key abstraction is a provider graph over abilities.
 - The planner solves preferences and constraints: native-first default, explicit provider pin when needed, fallback with a named reason, conflict detection, and a report of unsupported abilities.
 - No cross-distro package-name translation table is enough by itself; behavior and desktop integration are part of provider quality.
 - Ship the provider catalog with versioned schema and CI tests that plan and smoke-check representative providers on container/VM fixtures for each supported distro.
-- The first native adapters are Debian/Ubuntu (apt), Fedora (dnf), Arch (pacman), and openSUSE (zypper); optional backends such as Flatpak, Nix/Home Manager, and chezmoi remain deferred until their adapter contract tests exist.
+- The first native adapters are Debian/Ubuntu (apt), Fedora (dnf), Arch and Omarchy (pacman), and openSUSE (zypper); optional backends such as Flatpak, Nix/Home Manager, and chezmoi remain deferred until their adapter contract tests exist.
+- The Omarchy target uses the Arch-based `pacman` provider set; `omarchy-update`, the Limine bootloader, and Hyprland/Quickshell remain owner or installer concerns rather than tool-managed actions.
 - Keep adapter contract small.
 
 ## Minimal-Dependency Bootstrap and Early Installation

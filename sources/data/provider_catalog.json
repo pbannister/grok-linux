@@ -210,6 +210,58 @@
             "hardware_requirements": {},
             "manual_steps": [],
             "check_refs": []
+        },
+        {
+            "id": "omarchy-build-essential",
+            "ability": "build-c-cpp",
+            "distro": "omarchy",
+            "provider": "pacman",
+            "package": "base-devel",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        },
+        {
+            "id": "omarchy-edit-code",
+            "ability": "edit-code",
+            "distro": "omarchy",
+            "provider": "pacman",
+            "package": "neovim",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        },
+        {
+            "id": "omarchy-freecad",
+            "ability": "parametric-cad",
+            "distro": "omarchy",
+            "provider": "pacman",
+            "package": "freecad",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        },
+        {
+            "id": "omarchy-orcaslicer",
+            "ability": "slicing",
+            "distro": "omarchy",
+            "provider": "pacman",
+            "package": "orcaslicer",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
         }
     ]
 }

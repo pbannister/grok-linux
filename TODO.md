@@ -49,6 +49,7 @@ See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent q
 * [x] Choose Ubuntu 26.04 LTS baseline and the rebuild packaging, container, and toolchain policy (2026-12-24).
 * [x] Run electronics and local-AI adjacent-intent experiments and record results (2026-12-24).
 * [x] Run NixOS/Home Manager VM and Bluefin DX/bootc headless configuration experiments against the shared acceptance smoke checks (2026-12-24).
+* [x] Add Omarchy as a supported Arch-based `pacman` target (2026-12-24).
 * [x] Capture the host configuration inventory in `documents/01-host-configuration-inventory.md` (verified 2026-12-23).
 * [x] Deduce and document the intent model in `documents/02-deducing-intent.md` (2026-12-23).
 * [x] Inventory component fit, cleanup candidates, and alternatives in `documents/03-component-fit-inventory.md` (2026-12-23).

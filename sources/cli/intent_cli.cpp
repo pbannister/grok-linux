@@ -95,12 +95,13 @@ const char* const A_DIFF_USAGE =
     "  --json            Emit intent-diff/v1 JSON.\n";
 
 const char* const A_PLAN_USAGE =
-    "Usage: intent plan [--manifest FILE] [--distro auto|ubuntu|fedora] [--root PATH]\n"
+    "Usage: intent plan [--manifest FILE] [--distro auto|DISTRO] [--root PATH]\n"
     "                   [--provider-catalog FILE] [--today DATE] [--json]\n"
     "\n"
     "Options:\n"
     "  --manifest FILE          Manifest path.\n"
-    "  --distro NAME            Target distribution (default: auto).\n"
+    "  --distro NAME            Target distribution: auto, ubuntu, fedora, arch, opensuse, or "
+    "omarchy.\n"
     "  --root PATH              Host root for hardware and constraint checks.\n"
     "  --provider-catalog FILE  Provider catalog override.\n"
     "  --today DATE             ISO date override.\n"
@@ -116,13 +117,14 @@ const char* const A_CHECK_USAGE =
     "  --json            Emit intent-check/v1 JSON.\n";
 
 const char* const A_APPLY_USAGE =
-    "Usage: intent apply [--manifest FILE] [--distro auto|ubuntu|fedora] [--root PATH]\n"
+    "Usage: intent apply [--manifest FILE] [--distro auto|DISTRO] [--root PATH]\n"
     "                    [--provider-catalog FILE] [--today DATE] [--dry-run] [--yes]\n"
     "                    [--secrets-file PATH] [--report FILE] [--resume REPORT] [--json]\n"
     "\n"
     "Options:\n"
     "  --manifest FILE          Manifest path.\n"
-    "  --distro NAME            Target distribution (default: auto).\n"
+    "  --distro NAME            Target distribution: auto, ubuntu, fedora, arch, opensuse, or "
+    "omarchy.\n"
     "  --root PATH              Host root for preflight and actions.\n"
     "  --provider-catalog FILE  Provider catalog override.\n"
     "  --today DATE             ISO date override.\n"

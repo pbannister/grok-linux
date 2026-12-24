@@ -10,6 +10,7 @@ This document freezes the `intent/v0` manifest and the first-release machine-rea
 - Offline bundle format: `intent-bundle/v1`.
 - Command JSON schemas: `intent-discover/v1`, `intent-validate/v1`, `intent-import/v1`, `intent-plan/v1`, `intent-check/v1`, `intent-diff/v1`, `intent-report/v1`, and `intent-secrets-report/v1`.
 - Unknown or incompatible manifest, catalog, provider-catalog, or bundle version values fail closed with exit 2 and a migration hint.
+- Additive target support: Omarchy (Arch-based, `pacman`) was added after the freeze on 2026-12-24 without changing existing schema meanings.
 
 ## Migration Notes
 
@@ -22,7 +23,7 @@ This document freezes the `intent/v0` manifest and the first-release machine-rea
 
 | Area | Support |
 |---|---|
-| Native package adapters | Ubuntu/Debian (`apt`), Fedora/RHEL (`dnf`), Arch (`pacman`), openSUSE (`zypper`) |
+| Native package adapters | Ubuntu/Debian (`apt`), Fedora/RHEL (`dnf`), Arch and Omarchy (`pacman`), openSUSE (`zypper`) |
 | Service adapter | `systemd` system and user scope |
 | Optional backends | Flatpak, Nix/Home Manager, and chezmoi remain deferred until adapter contract tests exist |
 | Typed actions | package install/remove, service enable/disable/restart, file template, and manual steps; sysctl/settings remain limited |
@@ -43,3 +44,4 @@ They never call `intent apply`; drift results stay in the journal until a human 
 - Package-manager rollback differs by distribution; apply records undo information and a resumable report instead of promising universal rollback.
 - Desktop-session and hardware checks may return `UNKNOWN` on headless or minimal hosts; live-state probe coverage varies by distribution.
 - Optional Flatpak, Nix/Home Manager, and chezmoi backends are not merged until their adapter contract tests exist.
+- Omarchy uses `pacman` provider actions for package installs; system updates, Limine bootloader changes, LUKS/btrfs/snapper rollback, and Hyprland/Quickshell configuration remain owner or installer responsibilities.

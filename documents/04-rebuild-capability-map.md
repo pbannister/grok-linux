@@ -97,6 +97,7 @@ Acceptance: machine boots to a recovery environment, root is encrypted, a snapsh
 | Input methods | IBus + tables, fonts | IBus + tables, fonts | ibus + tables, noto fonts | i18n.inputMethod.ibus |
 
 Acceptance: Wayland session, scaling, audio, Bluetooth, printing, scanning/camera, screen sharing, and note/book workflows all work.
+For Omarchy, treat GNOME-specific rows as Hyprland/Quickshell equivalents; Wayland, scaling, audio, Bluetooth, printing, and input-method outcomes remain required.
 
 ## Layer 3 — Development Toolchain
 
@@ -150,6 +151,7 @@ Acceptance: open an existing CAD project, produce an STL, slice and print a test
 - Ubuntu/Debian: closest match to current host; lowest migration risk; widest hardware/ROCm support; snap/apt duplication must be actively managed.
 - Fedora: newer kernel/Mesa for the Ryzen 780M and Wi-Fi 7; strong Flatpak story; SELinux instead of AppArmor; smaller local-AI/ROCm ecosystem.
 - Arch: newest packages for CAD/AI/desktop; requires more maintenance discipline; good for a deliberate rebuild with current GPU support.
+- Omarchy: Arch-based desktop with Hyprland/Quickshell and `pacman` plus optional AUR; supported as an Arch-based target through the `pacman` provider; its LUKS/btrfs/snapper defaults, Limine bootloader, and `omarchy-update` workflow remain owner or installer responsibilities.
 - NixOS: strongest reproducibility and rollback; steeper learning curve; good if the host's Nix curiosity is to become a real workflow; weaker for proprietary/snap-only apps unless using Flatpak/containers.
 
 ## Chosen Target and Policy
@@ -162,11 +164,12 @@ Owner decision on 2026-12-24:
 - User toolchains: use `uv` for Python tools and projects, and `mise` for per-project Node versions; replace NVM and global pipx installs.
 - System protection: use LUKS2 full-disk encryption and btrfs or LVM snapshots per `documents/12-backup-encryption-plan.md`; snapshots complement, not replace, external `restic` backups.
 - Nix remains an experiment only and is not adopted as the system package manager.
+- Additional supported target: Omarchy is supported as an Arch-based `pacman` target; the baseline remains Ubuntu 26.04 LTS until the owner selects another target.
 
 ## Acceptance Checklist for an Equivalent Installation
 
 - Boots encrypted with working suspend/resume and firmware update path.
-- GNOME Wayland at 3200x2000/125%, audio through PipeWire, Bluetooth, Wi-Fi, webcam.
+- GNOME Wayland at 3200x2000/125%, or Hyprland/Quickshell equivalents on Omarchy, with audio through PipeWire, Bluetooth, Wi-Fi, and webcam.
 - Printer queue works; scanner/camera path is documented.
 - C/C++/GTK4, Python/uv, Node LTS, Go, Zig, Git, editors, and Jupyter work.
 - llama.cpp serves configured aliases on loopback and a coding tool can call it.
