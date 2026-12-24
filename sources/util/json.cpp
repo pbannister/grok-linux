@@ -11,6 +11,27 @@
 
 namespace intent {
 
+json_value_o::json_value_o(const json_value_o& o_other)
+    : kind(o_other.kind), boolean_data(o_other.boolean_data), number_data(o_other.number_data),
+      string_data(o_other.string_data) {
+    if (o_other.array_data) {
+        array_data = std::make_shared<json_array_o>();
+        array_data->items = o_other.array_data->items;
+    }
+    if (o_other.object_data) {
+        object_data = std::make_shared<json_object_o>();
+        object_data->fields = o_other.object_data->fields;
+    }
+}
+
+json_value_o& json_value_o::operator=(const json_value_o& o_other) {
+    if (this != &o_other) {
+        json_value_o o_temporary(o_other);
+        *this = std::move(o_temporary);
+    }
+    return *this;
+}
+
 json_value_o json_make_null() { return json_value_o(); }
 
 json_value_o json_make_bool(bool is_value) {

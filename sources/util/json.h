@@ -27,6 +27,13 @@ struct json_value_o {
     std::string string_data;
     std::shared_ptr<json_array_o> array_data;
     std::shared_ptr<json_object_o> object_data;
+
+    json_value_o() = default;
+    json_value_o(const json_value_o& o_other);
+    json_value_o& operator=(const json_value_o& o_other);
+    json_value_o(json_value_o&&) noexcept = default;
+    json_value_o& operator=(json_value_o&&) noexcept = default;
+    ~json_value_o() = default;
 };
 
 struct json_array_o {

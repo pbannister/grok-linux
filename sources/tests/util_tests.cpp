@@ -99,6 +99,12 @@ void test_json() {
     const intent::json_parse_result_o o_number = intent::json_parse("42");
     expect(o_number.is_ok && "42" == intent::json_write_compact(o_number.value),
            "integer JSON number round-trips");
+    const intent::json_parse_result_o o_nested = intent::json_parse("{\"items\":[1]}");
+    expect(o_nested.is_ok, "nested JSON parses");
+    intent::json_value_o o_copy = o_nested.value;
+    o_copy.object_data->fields["items"].array_data->items.push_back(intent::json_make_number(2));
+    expect("[1]" == intent::json_write_compact(*intent::json_object_get(o_nested.value, "items")),
+           "JSON copy deep-copies nested arrays");
 }
 
 void test_file_system() {
