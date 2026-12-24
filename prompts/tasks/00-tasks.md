@@ -15,3 +15,4 @@
 - `13-host-cleanup.md` — Execute the reviewed low-risk host cleanup.
 - `14-intent-confidence-review.md` — Record the owner review of intent confidence ratings.
 - `15-rebuild-target-policy.md` — Record the rebuild target and packaging policy.
+- `16-adjacent-intent-experiments.md` — Run electronics and local-AI adjacent-intent experiments.

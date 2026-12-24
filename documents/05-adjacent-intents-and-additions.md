@@ -153,3 +153,24 @@ Suggestions are options, not requirements; the human decides which belong in the
 4. Verify network exposure: SSH key-only, UFW default deny, check OpenVPN need, confirm printer/CUPS ownership.
 5. Fill small intent gaps: search/CLI tools, `lm-sensors`, `pandoc`, `Inkscape`, backup, OCR, input methods.
 6. Pick one or two adjacent intents (electronics and local-AI evaluation are closest to present strengths) and run one small experiment before expanding the stack.
+
+## Experiment Results
+
+Two small experiments ran on 2026-12-24 against the current Ubuntu host.
+
+### Electronics and embedded prototyping (ADJACENT-01)
+
+- Scope: install `kicad` 9.0.8, `arduino-cli` 1.2.2, `kicad-symbols`, `kicad-footprints`, and `kicad-templates`; create a minimal LED indicator board in `~/adjacent-experiments/electronics/led-indicator`; compile an Arduino Uno blink sketch.
+- KiCad result: the two-terminal power input, 1 k resistor, and LED board passed ERC with 0 errors and 0 warnings, DRC with 0 violations and 0 unconnected items, and exported Gerbers for copper, mask, silkscreen, and edge cuts.
+- Arduino result: `arduino-cli compile --fqbn arduino:avr:uno` built the blink sketch at 922 bytes of program storage and 9 bytes of dynamic memory.
+- Limitation: no microcontroller board or serial device is attached, so flashing, serial monitor, and debugger steps remain unverified.
+- Recommendation: keep the lightweight Arduino CLI path for build checks; defer KiCad and debugger expansion until a specific board project and hardware target exist.
+
+### Local AI evaluation (ADJACENT-07)
+
+- Scope: send the same fixed prompt to the loopback `llama-server` router at `127.0.0.1:2001` for presets `coder15` and `qwen4` with `max_tokens` 64 and temperature 0.
+- `coder15` (`Qwen2.5-Coder-1.5B` Q8_0): wall time 9.498 s including load, prompt 49 tokens at 602.6 tokens/s, generation 53 tokens at 40.0 tokens/s, finish reason stop; available memory after the run was about 3.9 GiB with 13.4 GiB swap used.
+- `qwen4` (`Qwen3.5-4B` Q4_K_M): wall time 11.259 s including load, prompt 30 tokens at 45.1 tokens/s, generation 64 tokens at 22.2 tokens/s, finish reason length; available memory after the run was about 3.0 GiB with 16.4 GiB swap used.
+- Finding: `qwen4` reached the 64-token limit before visible content, so thinking-model presets need a larger token budget or explicit reasoning settings for comparable output tests.
+- Limitation: one run per preset; results include model load time and vary with memory pressure and concurrent services.
+- Recommendation: keep `coder15` for fast coding assistance on this 16 GiB host and use `qwen4` only with a higher token budget; defer building an evaluation harness until the rebuild target and model set are settled.
