@@ -93,6 +93,28 @@ add_executable(export_tests
 )
 target_link_libraries(export_tests PRIVATE intent_support)
 
+add_executable(desktop_tests
+    tests/desktop_tests.cpp
+    desktop/desktop_core.cpp
+)
+target_link_libraries(desktop_tests PRIVATE intent_support)
+
+option(INTENT_BUILD_DESKTOP "Build the optional GTK 4 desktop application" ON)
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(GTK4 QUIET IMPORTED_TARGET gtk4)
+endif()
+if(INTENT_BUILD_DESKTOP AND GTK4_FOUND)
+    add_executable(linux-engram-desktop
+        desktop/desktop_app.cpp
+        desktop/desktop_core.cpp
+    )
+    target_link_libraries(linux-engram-desktop PRIVATE intent_support PkgConfig::GTK4)
+    set_target_properties(linux-engram-desktop PROPERTIES POSITION_INDEPENDENT_CODE ON)
+else()
+    message(STATUS "Desktop application skipped: GTK 4 or build option unavailable")
+endif()
+
 if(INTENT_STATIC_LINK)
     target_link_options(linux-engram PRIVATE -static)
     target_link_options(util_tests PRIVATE -static)

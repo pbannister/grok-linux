@@ -20,9 +20,13 @@
 #include "util/file_system.h"
 #include "util/json.h"
 
+#include <algorithm>
 #include <iostream>
+#include <map>
+#include <set>
 #include <string>
 #include <unistd.h>
+#include <vector>
 
 namespace intent {
 
@@ -39,6 +43,7 @@ const char* const A_USAGE = "Usage: linux-engram <command> [options]\n"
                             "  check       Run acceptance probes against the manifest.\n"
                             "  diff        Compare live state with the approved intent.\n"
                             "  apply       Apply a plan or preview it with --dry-run.\n"
+                            "  compose     Compose selected abilities from source engrams.\n"
                             "  secrets     Manage the plaintext secrets file.\n"
                             "\n"
                             "Options:\n"
@@ -137,6 +142,16 @@ const char* const A_APPLY_USAGE =
     "  --report FILE            Write intent-report/v1 to FILE.\n"
     "  --resume REPORT          Resume from a previous apply report.\n"
     "  --json                   Emit intent-report/v1 JSON.\n";
+
+const char* const A_COMPOSE_USAGE =
+    "Usage: linux-engram compose --source FILE --source FILE --selection FILE\n"
+    "                           [--output FILE] [--json]\n"
+    "\n"
+    "Options:\n"
+    "  --source FILE      Source manifest (repeat for each source).\n"
+    "  --selection FILE   intent-selection/v1 selection and conflict decisions.\n"
+    "  --output FILE      Write the composed draft manifest to FILE.\n"
+    "  --json             Emit intent-compose/v1 JSON.\n";
 
 const char* const A_SECRETS_USAGE =
     "Usage: linux-engram secrets template|check|set [options]\n"
@@ -978,6 +993,448 @@ int run_diff(int i_argument_count, char** p_arguments) {
     return o_diff.has_drift ? 1 : 0;
 }
 
+bool compose_sources(const std::vector<std::string>& list_source_paths,
+                     const std::string& s_selection_path, json_value_o& o_result,
+                     json_value_o& o_draft, std::string& s_error, bool& has_conflicts) {
+    has_conflicts = false;
+    std::vector<std::string> list_names;
+    std::vector<json_value_o> list_sources;
+    for (const std::string& s_path : list_source_paths) {
+        const file_read_result_o o_read = file_system_read_text(s_path);
+        if (!o_read.is_ok) {
+            s_error = "cannot read source: " + s_path;
+            return false;
+        }
+        const json_parse_result_o o_parse = json_parse(o_read.s_content);
+        if (!o_parse.is_ok || json_value_o::kind_e::object_value != o_parse.value.kind ||
+            !o_parse.value.object_data) {
+            s_error = "malformed source JSON: " + s_path;
+            return false;
+        }
+        list_names.push_back(s_path);
+        list_sources.push_back(o_parse.value);
+    }
+    if (list_sources.empty()) {
+        s_error = "compose requires at least one --source";
+        return false;
+    }
+    const file_read_result_o o_selection_read = file_system_read_text(s_selection_path);
+    if (!o_selection_read.is_ok) {
+        s_error = "cannot read selection: " + s_selection_path;
+        return false;
+    }
+    const json_parse_result_o o_selection_parse = json_parse(o_selection_read.s_content);
+    if (!o_selection_parse.is_ok ||
+        json_value_o::kind_e::object_value != o_selection_parse.value.kind ||
+        !o_selection_parse.value.object_data) {
+        s_error = "malformed selection JSON";
+        return false;
+    }
+    const json_value_o& o_selection = o_selection_parse.value;
+    const json_value_o* p_schema = json_object_get(o_selection, "schema");
+    if (nullptr == p_schema || json_value_o::kind_e::string_value != p_schema->kind ||
+        "intent-selection/v1" != p_schema->string_data) {
+        s_error = "selection must use schema intent-selection/v1";
+        return false;
+    }
+    const json_value_o* p_items = json_object_get(o_selection, "items");
+    if (nullptr == p_items || json_value_o::kind_e::array_value != p_items->kind ||
+        !p_items->array_data || p_items->array_data->items.empty()) {
+        s_error = "selection must contain non-empty items";
+        return false;
+    }
+    const json_value_o* p_decisions = json_object_get(o_selection, "decisions");
+    std::map<std::string, int> map_decisions;
+    if (nullptr != p_decisions) {
+        if (json_value_o::kind_e::object_value != p_decisions->kind || !p_decisions->object_data) {
+            s_error = "selection decisions must be an object";
+            return false;
+        }
+        for (const auto& o_field : p_decisions->object_data->fields) {
+            if (json_value_o::kind_e::number_value != o_field.second.kind) {
+                s_error = "decision value must be a source index: " + o_field.first;
+                return false;
+            }
+            map_decisions[o_field.first] = static_cast<int>(o_field.second.number_data);
+        }
+    }
+
+    struct merged_intent_o {
+        std::string s_id;
+        std::vector<int> list_source_indices;
+        json_value_o intent;
+        std::map<std::string, json_value_o> map_abilities;
+    };
+    std::vector<merged_intent_o> list_merged;
+    for (const json_value_o& o_item : p_items->array_data->items) {
+        if (json_value_o::kind_e::object_value != o_item.kind || !o_item.object_data) {
+            s_error = "selection item must be an object";
+            return false;
+        }
+        std::string s_intent;
+        std::string s_ability;
+        std::string s_source_path;
+        const json_value_o* p_intent = json_object_get(o_item, "intent");
+        const json_value_o* p_ability = json_object_get(o_item, "ability");
+        const json_value_o* p_source = json_object_get(o_item, "source");
+        if (nullptr == p_intent || json_value_o::kind_e::string_value != p_intent->kind ||
+            nullptr == p_ability || json_value_o::kind_e::string_value != p_ability->kind) {
+            s_error = "selection item requires string intent and ability";
+            return false;
+        }
+        if (nullptr != p_source && json_value_o::kind_e::string_value == p_source->kind) {
+            s_source_path = p_source->string_data;
+        }
+        s_intent = p_intent->string_data;
+        s_ability = p_ability->string_data;
+        bool is_found = false;
+        for (size_t i_source = 0; i_source < list_sources.size() && !is_found; ++i_source) {
+            if (!s_source_path.empty() && list_names[i_source] != s_source_path) {
+                continue;
+            }
+            const json_value_o* p_intents = json_object_get(list_sources[i_source], "intents");
+            if (nullptr == p_intents || json_value_o::kind_e::array_value != p_intents->kind ||
+                !p_intents->array_data) {
+                continue;
+            }
+            for (const json_value_o& o_intent : p_intents->array_data->items) {
+                const json_value_o* p_id = json_object_get(o_intent, "id");
+                if (nullptr == p_id || json_value_o::kind_e::string_value != p_id->kind ||
+                    s_intent != p_id->string_data) {
+                    continue;
+                }
+                const json_value_o* p_abilities = json_object_get(o_intent, "abilities");
+                if (nullptr == p_abilities ||
+                    json_value_o::kind_e::array_value != p_abilities->kind ||
+                    !p_abilities->array_data) {
+                    continue;
+                }
+                for (const json_value_o& o_ability : p_abilities->array_data->items) {
+                    const json_value_o* p_ability_id = json_object_get(o_ability, "id");
+                    if (nullptr == p_ability_id ||
+                        json_value_o::kind_e::string_value != p_ability_id->kind ||
+                        s_ability != p_ability_id->string_data) {
+                        continue;
+                    }
+                    merged_intent_o* p_merged = nullptr;
+                    for (merged_intent_o& o_merged : list_merged) {
+                        if (o_merged.s_id == s_intent) {
+                            p_merged = &o_merged;
+                            break;
+                        }
+                    }
+                    if (nullptr == p_merged) {
+                        merged_intent_o o_new;
+                        o_new.s_id = s_intent;
+                        o_new.intent = o_intent;
+                        json_value_o o_empty = json_make_array();
+                        json_object_set(o_new.intent, "abilities", std::move(o_empty));
+                        list_merged.push_back(std::move(o_new));
+                        p_merged = &list_merged.back();
+                    }
+                    if (0 == p_merged->map_abilities.count(s_ability)) {
+                        p_merged->map_abilities[s_ability] = o_ability;
+                    }
+                    if (std::find(p_merged->list_source_indices.begin(),
+                                  p_merged->list_source_indices.end(),
+                                  static_cast<int>(i_source)) ==
+                        p_merged->list_source_indices.end()) {
+                        p_merged->list_source_indices.push_back(static_cast<int>(i_source));
+                    }
+                    is_found = true;
+                    break;
+                }
+                if (is_found) {
+                    break;
+                }
+            }
+        }
+        if (!is_found) {
+            s_error = "selected ability not found: " + s_intent + "/" + s_ability;
+            return false;
+        }
+    }
+
+    json_value_o o_conflicts = json_make_array();
+    std::map<std::string, json_value_o> map_resolved;
+    for (merged_intent_o& o_merged : list_merged) {
+        const auto check_field = [&](const std::string& s_field, const json_value_o* p_default) {
+            std::string s_path = "intents." + o_merged.s_id + "." + s_field;
+            const json_value_o* p_first = p_default;
+            bool has_first = nullptr != p_first;
+            json_value_o o_options = json_make_array();
+            for (int i_source : o_merged.list_source_indices) {
+                const json_value_o* p_intents = json_object_get(list_sources[i_source], "intents");
+                if (nullptr == p_intents || json_value_o::kind_e::array_value != p_intents->kind ||
+                    !p_intents->array_data) {
+                    continue;
+                }
+                for (const json_value_o& o_intent : p_intents->array_data->items) {
+                    const json_value_o* p_id = json_object_get(o_intent, "id");
+                    if (nullptr == p_id || json_value_o::kind_e::string_value != p_id->kind ||
+                        o_merged.s_id != p_id->string_data) {
+                        continue;
+                    }
+                    const json_value_o* p_value = json_object_get(o_intent, s_field);
+                    if (nullptr == p_value) {
+                        continue;
+                    }
+                    if (!has_first) {
+                        p_first = p_value;
+                        has_first = true;
+                    }
+                    json_value_o o_option = json_make_object();
+                    json_object_set(o_option, "source_index", json_make_number(i_source));
+                    json_object_set(o_option, "source", json_make_string(list_names[i_source]));
+                    json_object_set(o_option, "value", *p_value);
+                    json_array_push(o_options, std::move(o_option));
+                }
+            }
+            if (nullptr == p_first) {
+                return;
+            }
+            if (1 >= o_options.array_data->items.size()) {
+                map_resolved[s_path] = *p_first;
+                return;
+            }
+            bool is_same = true;
+            const std::string s_canonical = json_write_canonical(*p_first);
+            for (const json_value_o& o_option : o_options.array_data->items) {
+                const json_value_o* p_value = json_object_get(o_option, "value");
+                if (nullptr == p_value || json_write_canonical(*p_value) != s_canonical) {
+                    is_same = false;
+                    break;
+                }
+            }
+            if (is_same) {
+                map_resolved[s_path] = *p_first;
+                return;
+            }
+            const auto o_decision = map_decisions.find(s_path);
+            if (map_decisions.end() != o_decision) {
+                for (const json_value_o& o_option : o_options.array_data->items) {
+                    const json_value_o* p_index = json_object_get(o_option, "source_index");
+                    if (nullptr != p_index && json_value_o::kind_e::number_value == p_index->kind &&
+                        static_cast<int>(p_index->number_data) == o_decision->second) {
+                        const json_value_o* p_value = json_object_get(o_option, "value");
+                        if (nullptr != p_value) {
+                            map_resolved[s_path] = *p_value;
+                        }
+                        break;
+                    }
+                }
+                if (map_resolved.count(s_path)) {
+                    return;
+                }
+            }
+            has_conflicts = true;
+            json_value_o o_conflict = json_make_object();
+            json_object_set(o_conflict, "path", json_make_string(s_path));
+            json_object_set(o_conflict, "values", std::move(o_options));
+            json_array_push(o_conflicts, std::move(o_conflict));
+        };
+        const json_value_o* p_first_intent = json_object_get(o_merged.intent, "title");
+        check_field("title", p_first_intent);
+        check_field("required", json_object_get(o_merged.intent, "required"));
+        check_field("aliases", json_object_get(o_merged.intent, "aliases"));
+        const json_value_o* p_preferences = json_object_get(o_merged.intent, "preferences");
+        if (nullptr != p_preferences && json_value_o::kind_e::object_value == p_preferences->kind &&
+            p_preferences->object_data) {
+            for (const auto& o_field : p_preferences->object_data->fields) {
+                const std::string s_field = "preferences." + o_field.first;
+                std::string s_path = "intents." + o_merged.s_id + "." + s_field;
+                json_value_o o_options = json_make_array();
+                const json_value_o* p_first = nullptr;
+                for (int i_source : o_merged.list_source_indices) {
+                    const json_value_o* p_intents =
+                        json_object_get(list_sources[i_source], "intents");
+                    if (nullptr == p_intents ||
+                        json_value_o::kind_e::array_value != p_intents->kind ||
+                        !p_intents->array_data) {
+                        continue;
+                    }
+                    for (const json_value_o& o_intent : p_intents->array_data->items) {
+                        const json_value_o* p_id = json_object_get(o_intent, "id");
+                        if (nullptr == p_id || json_value_o::kind_e::string_value != p_id->kind ||
+                            o_merged.s_id != p_id->string_data) {
+                            continue;
+                        }
+                        const json_value_o* p_prefs = json_object_get(o_intent, "preferences");
+                        if (nullptr == p_prefs ||
+                            json_value_o::kind_e::object_value != p_prefs->kind ||
+                            !p_prefs->object_data) {
+                            continue;
+                        }
+                        const json_value_o* p_value =
+                            json_object_get(*p_prefs, o_field.first);
+                        if (nullptr == p_value) {
+                            continue;
+                        }
+                        if (nullptr == p_first) {
+                            p_first = p_value;
+                        }
+                        json_value_o o_option = json_make_object();
+                        json_object_set(o_option, "source_index", json_make_number(i_source));
+                        json_object_set(o_option, "source", json_make_string(list_names[i_source]));
+                        json_object_set(o_option, "value", *p_value);
+                        json_array_push(o_options, std::move(o_option));
+                    }
+                }
+                if (nullptr == p_first) {
+                    continue;
+                }
+                bool is_same = true;
+                const std::string s_canonical = json_write_canonical(*p_first);
+                for (const json_value_o& o_option : o_options.array_data->items) {
+                    const json_value_o* p_value = json_object_get(o_option, "value");
+                    if (nullptr == p_value || json_write_canonical(*p_value) != s_canonical) {
+                        is_same = false;
+                        break;
+                    }
+                }
+                if (is_same) {
+                    map_resolved[s_path] = *p_first;
+                    continue;
+                }
+                const auto o_decision = map_decisions.find(s_path);
+                if (map_decisions.end() != o_decision) {
+                    for (const json_value_o& o_option : o_options.array_data->items) {
+                        const json_value_o* p_index = json_object_get(o_option, "source_index");
+                        if (nullptr != p_index &&
+                            json_value_o::kind_e::number_value == p_index->kind &&
+                            static_cast<int>(p_index->number_data) == o_decision->second) {
+                            const json_value_o* p_value = json_object_get(o_option, "value");
+                            if (nullptr != p_value) {
+                                map_resolved[s_path] = *p_value;
+                            }
+                            break;
+                        }
+                    }
+                    if (map_resolved.count(s_path)) {
+                        continue;
+                    }
+                }
+                has_conflicts = true;
+                json_value_o o_conflict = json_make_object();
+                json_object_set(o_conflict, "path", json_make_string(s_path));
+                json_object_set(o_conflict, "values", std::move(o_options));
+                json_array_push(o_conflicts, std::move(o_conflict));
+            }
+        }
+    }
+
+    o_result = json_make_object();
+    json_object_set(o_result, "schema", json_make_string("intent-compose/v1"));
+    json_value_o o_source_array = json_make_array();
+    for (const std::string& s_name : list_names) {
+        json_array_push(o_source_array, json_make_string(s_name));
+    }
+    json_object_set(o_result, "sources", std::move(o_source_array));
+    if (has_conflicts) {
+        json_object_set(o_result, "status", json_make_string("conflicts"));
+        json_object_set(o_result, "conflicts", std::move(o_conflicts));
+        json_object_set(o_result, "draft", json_make_null());
+        return true;
+    }
+    o_draft = list_sources.front();
+    json_value_o o_intents = json_make_array();
+    for (const merged_intent_o& o_merged : list_merged) {
+        json_value_o o_intent = o_merged.intent;
+        for (const auto& o_path_value : map_resolved) {
+            const std::string s_prefix = "intents." + o_merged.s_id + ".";
+            if (0 != o_path_value.first.compare(0, s_prefix.size(), s_prefix)) {
+                continue;
+            }
+            const std::string s_field = o_path_value.first.substr(s_prefix.size());
+            if (0 == s_field.compare(0, 12, "preferences.")) {
+                const json_value_o* p_prefs = json_object_get(o_intent, "preferences");
+                json_value_o o_prefs = nullptr != p_prefs ? *p_prefs : json_make_object();
+                json_object_set(o_prefs, s_field.substr(12), o_path_value.second);
+                json_object_set(o_intent, "preferences", std::move(o_prefs));
+            } else {
+                json_object_set(o_intent, s_field, o_path_value.second);
+            }
+        }
+        json_value_o o_abilities = json_make_array();
+        for (const auto& o_ability : o_merged.map_abilities) {
+            json_array_push(o_abilities, o_ability.second);
+        }
+        json_object_set(o_intent, "abilities", std::move(o_abilities));
+        json_array_push(o_intents, std::move(o_intent));
+    }
+    json_object_set(o_draft, "intents", std::move(o_intents));
+    json_object_set(o_result, "status", json_make_string("ok"));
+    json_object_set(o_result, "conflicts", json_make_array());
+    json_object_set(o_result, "draft", o_draft);
+    return true;
+}
+
+int run_compose(int i_argument_count, char** p_arguments) {
+    std::vector<std::string> list_source_paths;
+    std::string s_selection_path;
+    std::string s_output_path;
+    bool is_json = false;
+    for (int i_index = 2; i_index < i_argument_count; ++i_index) {
+        const std::string s_argument = p_arguments[i_index];
+        if ("--source" == s_argument || "--selection" == s_argument ||
+            "--output" == s_argument) {
+            if (i_argument_count <= i_index + 1) {
+                std::cerr << "linux-engram: " << s_argument << " requires a value\n";
+                return 2;
+            }
+            ++i_index;
+            if ("--source" == s_argument) {
+                list_source_paths.push_back(p_arguments[i_index]);
+            } else if ("--selection" == s_argument) {
+                s_selection_path = p_arguments[i_index];
+            } else {
+                s_output_path = p_arguments[i_index];
+            }
+            continue;
+        }
+        if ("--json" == s_argument) {
+            is_json = true;
+            continue;
+        }
+        if ("--help" == s_argument || "-h" == s_argument) {
+            std::cout << A_COMPOSE_USAGE;
+            return 0;
+        }
+        std::cerr << "linux-engram: unsupported compose option: " << s_argument << "\n";
+        return 2;
+    }
+    if (list_source_paths.empty() || s_selection_path.empty()) {
+        std::cerr << A_COMPOSE_USAGE;
+        return 2;
+    }
+    json_value_o o_result;
+    json_value_o o_draft;
+    std::string s_error;
+    bool has_conflicts = false;
+    if (!compose_sources(list_source_paths, s_selection_path, o_result, o_draft, s_error,
+                         has_conflicts)) {
+        std::cerr << "linux-engram: compose failed: " << s_error << "\n";
+        return 2;
+    }
+    if (!has_conflicts && !s_output_path.empty()) {
+        const file_write_result_o o_write = file_system_write_text_atomic(
+            s_output_path, json_write_canonical(o_draft) + "\n", 0600);
+        if (!o_write.is_ok) {
+            std::cerr << "linux-engram: cannot write composed draft: "
+                      << o_write.error.message() << "\n";
+            return 2;
+        }
+    }
+    if (is_json) {
+        std::cout << json_write_compact(o_result) << "\n";
+    } else if (has_conflicts) {
+        std::cout << "compose conflicts: " << "unresolved\n";
+    } else {
+        std::cout << "composed draft: " << list_source_paths.size() << " source(s)\n";
+    }
+    return has_conflicts ? 1 : 0;
+}
+
 int run_secrets(int i_argument_count, char** p_arguments) {
     if (3 > i_argument_count) {
         std::cerr << A_SECRETS_USAGE;
@@ -1127,6 +1584,9 @@ int intent_cli_run(int i_argument_count, char** p_arguments) {
     }
     if ("secrets" == s_argument) {
         return run_secrets(i_argument_count, p_arguments);
+    }
+    if ("compose" == s_argument) {
+        return run_compose(i_argument_count, p_arguments);
     }
     std::cerr << "linux-engram: unsupported command or option: " << s_argument << "\n";
     std::cerr << A_USAGE;

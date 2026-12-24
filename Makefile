@@ -8,6 +8,7 @@
 #		guidance: sh scripts/guidance-import.sh (unpack pinned writing guidance into guidance.in/)
 #		program-build: sh scripts/program-build.sh (build the linux-engram tool into dataflow.out/build)
 #		program-release: sh scripts/program-release.sh (stage static binary and linux-engram.sha256)
+#		program-desktop-install: install the optional desktop app, launcher, and icon
 #		build:  sh scripts/site-build.sh
 #		site:   sh scripts/site-build.sh + sh scripts/site-condense.sh
 #		        (the standard page set; see common.in/prompts/features/02-project-pages.md)
@@ -43,6 +44,9 @@ program-build:
 
 program-release:
 	sh scripts/program-release.sh
+
+program-desktop-install:
+	sh scripts/program-desktop-install.sh
 
 build:
 	sh scripts/site-build.sh
@@ -85,4 +89,4 @@ deploy:
 install:
 	@echo '==== No install yet defined'
 
-.PHONY: all rules guidance program-build program-release build site state status maturity context check release clean test deploy install
+.PHONY: all rules guidance program-build program-release program-desktop-install build site state status maturity context check release clean test deploy install

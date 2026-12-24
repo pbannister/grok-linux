@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Linux Engram
+Comment=Browse, compose, and verify portable Linux configuration engrams
+Exec=linux-engram-desktop %f
+TryExec=linux-engram-desktop
+Icon=us.bannister.LinuxEngram
+Terminal=false
+Categories=Utility;
+Keywords=engram;intent;configuration;linux;
+StartupNotify=true
