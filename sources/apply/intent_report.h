@@ -19,6 +19,7 @@ struct intent_report_o {
     std::string s_lock_identity;
     std::string s_started_at;
     std::string s_finished_at;
+    std::string s_in_progress_action_id;
     std::vector<action_o> list_actions;
     std::vector<std::string> list_completed_action_ids;
     std::vector<std::string> list_pending_action_ids;

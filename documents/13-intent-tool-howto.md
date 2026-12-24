@@ -63,7 +63,7 @@ It has no daemon and no runtime dependency on Python, Node, jq, or curl.
 
 ## Supported checks
 
-The manifest supports these typed checks: `binary-present`, `binary-version-at-least`, `package-installed`, `service-active`, `service-enabled`, `path-exists`, `file-contains`, `port-listening-loopback`, `block-device-encrypted`, `memory-at-least`, `disk-free-at-least`, `desktop-entry-present`, `flatpak-app-installed`, `printer-queue-present`, `hardware-capability`, and `command-exit`.
+The manifest supports these typed checks: `binary-present`, `binary-version-at-least`, `package-installed`, `service-active`, `service-enabled`, `path-exists`, `file-contains`, `port-listening-loopback`, `block-device-encrypted`, `memory-at-least`, `disk-free-at-least`, `desktop-entry-present`, `mime-default`, `gnome-extension-enabled`, `flatpak-app-installed`, `printer-queue-present`, `hardware-capability`, and `command-exit`.
 
 Use `command-exit` only in a trusted manifest with an explicit policy opt-in and timeout.
 `package-installed` uses `dpkg-query` or `rpm`; on Arch and Omarchy it reports UNKNOWN, so prefer `binary-present` or `path-exists` there.

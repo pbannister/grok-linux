@@ -46,46 +46,28 @@ They never call `linux-engram apply`; drift results stay in the journal until a 
 - Optional Flatpak, Nix/Home Manager, and chezmoi backends are not merged until their adapter contract tests exist.
 - Omarchy uses `pacman` provider actions for package installs; system updates, Limine bootloader changes, LUKS/btrfs/snapper rollback, and Hyprland/Quickshell configuration remain owner or installer responsibilities.
 
-## Proposed improvements
+## Implemented improvements
 
-Start with resume because a saved preview can cause `apply` to skip work that never ran.
-The following checks correspond to the [open improvements](../TODO.md#improvements) in priority order.
+The following improvements correspond to the completed items in the [TODO](../TODO.md#improvements).
 
 ### Reject previews on resume
 
-In `sources/apply/intent_apply.cpp`, a dry run lists simulated actions in `completed_action_ids`.
-The resume reader accepts those IDs without checking `mode`.
-Until this changes, resume only from a report produced by a real apply.
-
-- Save `apply --dry-run --json` output and pass it to `apply --resume` with the same manifest, plan, and host.
-- Expect a nonzero exit, a message identifying the invalid mode, and an unchanged input report.
-- Repeat with a missing or unrecognized `mode`.
-- Confirm that a partial `apply` report still works and that each previously completed action stays skipped.
+`apply --resume` now requires an `apply` report and rejects dry-run, missing, and unknown `mode` values before skipping any actions.
+A saved dry-run preview is refused without modifying the input report.
 
 ### Verify dry-run behavior
 
-The command shims in `tests/31-apply-check.sh` log calls only when `TEST_LOG` is set.
-The dry-run invocation omits that setting, so an empty log alone proves little.
-
-- Set `TEST_LOG` for both runs of the same fixture and use a fresh log for each run.
-- Check that the preview lists planned changes and records no calls to change packages or services.
-- Run a confirmed apply against the shims and verify that the log contains the expected calls.
+`tests/31-apply-check.sh` logs dry-run and confirmed-apply command shims separately.
+Dry-run records no package or service calls, while confirmed apply records the expected calls.
 
 ### Preserve progress across interruptions
 
-`sources/apply/intent_apply.cpp` writes the report after the action loop.
-An interruption can leave the owner without a record of completed changes.
-
-- Confirm that an unwritable report destination stops apply before the first change.
-- Interrupt a fixture run after the first successful action reaches disk and before the next action starts.
-- Resume from the saved report and verify that only unfinished actions run.
-- If a change may have occurred before its result reached disk, require review before retrying that action.
+Apply writes an initial in-progress report before the first change and updates the report after each action.
+An in-progress action marker requires review before a retry can repeat that action.
+An unwritable report destination stops apply before the first change, and resume continues only unfinished actions.
 
 ### Complete desktop checks
 
-`sources/check/probe_type.cpp` recognizes `mime-default` and `gnome-extension-enabled`.
-Both currently reach the unimplemented `UNKNOWN` result in `sources/check/probe_runner.cpp`.
-
-For each probe, simulate the desktop query in a fixture without a live desktop session.
-Expect `PASS` for a match, `FAIL` for a confirmed mismatch, and `UNKNOWN` when the query cannot run.
-Check the individual results in `check --json` before listing either probe as supported.
+`mime-default` queries `xdg-mime` and `gnome-extension-enabled` queries `gsettings` for the shell extension list.
+Both probes return `PASS` for a match, `FAIL` for a confirmed mismatch, and `UNKNOWN` when the desktop query cannot run.
+`tests/32-desktop-checks.sh` covers matching, mismatched, and unavailable desktop fixtures.

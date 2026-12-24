@@ -105,6 +105,10 @@ json_value_o intent_report_to_json(const intent_report_o& o_report) {
     json_object_set(o_result, "lock_identity", json_make_string(o_report.s_lock_identity));
     json_object_set(o_result, "started_at", json_make_string(o_report.s_started_at));
     json_object_set(o_result, "finished_at", json_make_string(o_report.s_finished_at));
+    if (!o_report.s_in_progress_action_id.empty()) {
+        json_object_set(o_result, "in_progress_action_id",
+                        json_make_string(o_report.s_in_progress_action_id));
+    }
     json_value_o o_actions = json_make_array();
     for (const action_o& o_action : o_report.list_actions) {
         json_array_push(o_actions, action_to_json(o_action));

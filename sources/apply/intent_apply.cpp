@@ -47,10 +47,12 @@ bool read_resume_completed(const std::string& s_path, const intent_manifest_o& o
         return true;
     };
     std::string s_schema;
+    std::string s_mode;
     std::string s_report_checksum;
     std::string s_report_plan;
     std::string s_report_host;
-    if (!get_string("schema", s_schema) || !get_string("manifest_checksum", s_report_checksum) ||
+    if (!get_string("schema", s_schema) || !get_string("mode", s_mode) ||
+        !get_string("manifest_checksum", s_report_checksum) ||
         !get_string("plan_digest", s_report_plan) || !get_string("host", s_report_host)) {
         return false;
     }
@@ -58,9 +60,20 @@ bool read_resume_completed(const std::string& s_path, const intent_manifest_o& o
         s_error = "unsupported report schema: " + s_schema;
         return false;
     }
+    if ("apply" != s_mode) {
+        s_error = "report has invalid mode for resume: " + s_mode;
+        return false;
+    }
     if (s_report_checksum != s_manifest_checksum || s_report_plan != s_plan_digest ||
         s_report_host != o_manifest.s_host) {
         s_error = "report does not match the current manifest, plan, or host";
+        return false;
+    }
+    const json_value_o* p_in_progress = json_object_get(o_read.json, "in_progress_action_id");
+    if (nullptr != p_in_progress && json_value_o::kind_e::string_value == p_in_progress->kind &&
+        !p_in_progress->string_data.empty()) {
+        s_error = "report has an in-progress action requiring review: " +
+                  p_in_progress->string_data;
         return false;
     }
     const json_value_o* p_completed = json_object_get(o_read.json, "completed_action_ids");
@@ -181,6 +194,18 @@ intent_apply_result_o intent_apply_run(const intent_manifest_o& o_manifest,
         }
     }
 
+    const std::string s_report_path =
+        !o_options.s_report_path.empty()
+            ? o_options.s_report_path
+            : (!o_options.s_resume_report.empty() ? o_options.s_resume_report : std::string());
+    const intent_report_path_o o_report_path =
+        intent_report_resolve_path(s_report_path, o_result.report.s_started_at);
+    if (!o_report_path.is_ok) {
+        o_result.s_error = o_report_path.s_error;
+        o_result.i_exit_code = 4;
+        return o_result;
+    }
+
     const intent_lock_result_o o_lock = intent_lock_acquire();
     if (!o_lock.is_ok) {
         o_result.s_error = o_lock.s_error;
@@ -191,21 +216,65 @@ intent_apply_result_o intent_apply_run(const intent_manifest_o& o_manifest,
 
     std::set<std::string> set_failed;
     std::string s_failure_reason;
+    const auto refresh_pending = [&]() {
+        o_result.report.list_pending_action_ids.clear();
+        for (const action_o& o_action : list_actions) {
+            if (!set_completed.count(o_action.s_id) && !set_failed.count(o_action.s_id)) {
+                o_result.report.list_pending_action_ids.push_back(o_action.s_id);
+            }
+        }
+    };
+    const auto write_progress = [&]() -> bool {
+        const intent_report_write_o o_write =
+            intent_report_write_file(o_report_path.s_path, o_result.report);
+        if (!o_write.is_ok) {
+            o_result.s_error = o_write.s_error;
+            return false;
+        }
+        return true;
+    };
+
     for (const action_o& o_action : list_actions) {
         if (set_completed.count(o_action.s_id)) {
             o_result.report.list_completed_action_ids.push_back(o_action.s_id);
+        }
+    }
+    refresh_pending();
+    o_result.report.s_status = "in-progress";
+    if (!write_progress()) {
+        intent_lock_release(o_lock.s_path);
+        o_result.i_exit_code = 4;
+        return o_result;
+    }
+    o_result.s_report_path = o_report_path.s_path;
+
+    for (const action_o& o_action : list_actions) {
+        if (set_completed.count(o_action.s_id)) {
             continue;
         }
         if (o_action.is_already_satisfied) {
             o_result.report.list_completed_action_ids.push_back(o_action.s_id);
             set_completed.insert(o_action.s_id);
+            refresh_pending();
+            if (!write_progress()) {
+                intent_lock_release(o_lock.s_path);
+                o_result.i_exit_code = 4;
+                return o_result;
+            }
             continue;
+        }
+        o_result.report.s_in_progress_action_id = o_action.s_id;
+        if (!write_progress()) {
+            intent_lock_release(o_lock.s_path);
+            o_result.i_exit_code = 4;
+            return o_result;
         }
         action_executor_options_o o_executor_options;
         o_executor_options.is_dry_run = false;
         o_executor_options.s_host_root = o_options.s_host_root;
         const action_executor_result_o o_execution =
             action_executor_run_with_options(o_action, o_executor_options);
+        o_result.report.s_in_progress_action_id.clear();
         if (o_execution.is_ok) {
             o_result.report.list_completed_action_ids.push_back(o_action.s_id);
             set_completed.insert(o_action.s_id);
@@ -213,31 +282,21 @@ intent_apply_result_o intent_apply_run(const intent_manifest_o& o_manifest,
             set_failed.insert(o_action.s_id);
             s_failure_reason = o_execution.s_message;
             o_result.report.list_failed_actions.push_back({o_action.s_id, s_failure_reason});
-            break;
         }
-    }
-    for (const action_o& o_action : list_actions) {
-        if (!set_completed.count(o_action.s_id) && !set_failed.count(o_action.s_id)) {
-            o_result.report.list_pending_action_ids.push_back(o_action.s_id);
+        refresh_pending();
+        if (!write_progress()) {
+            intent_lock_release(o_lock.s_path);
+            o_result.i_exit_code = 4;
+            return o_result;
+        }
+        if (!o_execution.is_ok) {
+            break;
         }
     }
     o_result.report.s_finished_at = clock_utc_timestamp();
     const bool is_success = o_result.report.list_failed_actions.empty() &&
                             o_result.report.list_pending_action_ids.empty();
     o_result.report.s_status = is_success ? "success" : "failed";
-
-    const std::string s_report_path =
-        !o_options.s_report_path.empty()
-            ? o_options.s_report_path
-            : (!o_options.s_resume_report.empty() ? o_options.s_resume_report : std::string());
-    const intent_report_path_o o_report_path =
-        intent_report_resolve_path(s_report_path, o_result.report.s_started_at);
-    if (!o_report_path.is_ok) {
-        intent_lock_release(o_lock.s_path);
-        o_result.s_error = o_report_path.s_error;
-        o_result.i_exit_code = 4;
-        return o_result;
-    }
     const intent_report_write_o o_write =
         intent_report_write_file(o_report_path.s_path, o_result.report);
     intent_lock_release(o_lock.s_path);

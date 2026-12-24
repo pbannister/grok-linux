@@ -50,6 +50,20 @@ for tool_name in dpkg-query rpm; do
 done
 cat > "$DIRECTORY_SHIM/apt-get" <<'EOF'
 #!/bin/sh
+if [ -n "${TEST_COUNT_FILE:-}" ]; then
+    count=0
+    [ ! -f "$TEST_COUNT_FILE" ] || count=$(cat "$TEST_COUNT_FILE")
+    count=$((count + 1))
+    printf '%s\n' "$count" > "$TEST_COUNT_FILE"
+    if [ -n "${TEST_KILL_AT:-}" ] && [ "$count" -eq "$TEST_KILL_AT" ]; then
+        kill -TERM "$PPID" 2>/dev/null || true
+        sleep 0.2
+        exit 0
+    fi
+    if [ -n "${TEST_FAIL_AT:-}" ] && [ "$count" -eq "$TEST_FAIL_AT" ]; then
+        exit 1
+    fi
+fi
 if [ -n "${TEST_FAIL_ONCE_FILE:-}" ] && [ -f "$TEST_FAIL_ONCE_FILE" ]; then
     rm -f "$TEST_FAIL_ONCE_FILE"
     exit 1
@@ -80,12 +94,58 @@ assert d["status"] == "PASS"
 assert all(c["status"] == "PASS" for c in d["constraints"])
 ' || fail_test '31-apply-check' 'check output has the wrong shape'
 
-if ! output_dry=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --dry-run --json); then
+FILE_LOG_DRY_RUN="$DIRECTORY_TEST/dry-run.log"
+if ! output_dry=$(TEST_LOG="$FILE_LOG_DRY_RUN" PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --dry-run --json); then
     fail_test '31-apply-check' "dry-run failed: $output_dry"
+fi
+if [ -e "$FILE_LOG_DRY_RUN" ] && [ -s "$FILE_LOG_DRY_RUN" ]; then
+    fail_test '31-apply-check' 'dry-run executed a command'
 fi
 [ ! -e "$FILE_LOG" ] || fail_test '31-apply-check' 'dry-run executed a command'
 printf '%s\n' "$output_dry" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["schema"]=="intent-report/v1"; assert d["mode"]=="dry-run"; assert len(d["actions"])==4' \
     || fail_test '31-apply-check' 'dry-run output has the wrong shape'
+
+printf '%s\n' "$output_dry" > "$DIRECTORY_TEST/dry-run-report.json"
+cp "$DIRECTORY_TEST/dry-run-report.json" "$DIRECTORY_TEST/dry-run-report.original"
+if output_resume_dry=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --resume "$DIRECTORY_TEST/dry-run-report.json" --json 2>&1); then
+    fail_test '31-apply-check' 'resume accepted a dry-run report'
+fi
+printf '%s\n' "$output_resume_dry" | grep -qi 'mode' \
+    || fail_test '31-apply-check' 'resume rejection did not identify the invalid mode'
+cmp -s "$DIRECTORY_TEST/dry-run-report.json" "$DIRECTORY_TEST/dry-run-report.original" \
+    || fail_test '31-apply-check' 'resume modified the rejected dry-run report'
+
+python3 - "$DIRECTORY_TEST/dry-run-report.json" "$DIRECTORY_TEST" <<'PY'
+import json
+import pathlib
+import sys
+source = pathlib.Path(sys.argv[1])
+outdir = pathlib.Path(sys.argv[2])
+data = json.loads(source.read_text())
+missing = json.loads(json.dumps(data))
+del missing["mode"]
+(outdir / "missing-mode-report.json").write_text(json.dumps(missing))
+unknown = json.loads(json.dumps(data))
+unknown["mode"] = "preview"
+(outdir / "unknown-mode-report.json").write_text(json.dumps(unknown))
+PY
+for report_name in missing-mode-report.json unknown-mode-report.json; do
+    cp "$DIRECTORY_TEST/$report_name" "$DIRECTORY_TEST/$report_name.original"
+    if PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --resume "$DIRECTORY_TEST/$report_name" --json >/dev/null 2>"$DIRECTORY_TEST/$report_name.err"; then
+        fail_test '31-apply-check' "resume accepted a report with invalid mode: $report_name"
+    fi
+    grep -qi 'mode' "$DIRECTORY_TEST/$report_name.err" \
+        || fail_test '31-apply-check' "resume rejection did not identify mode for $report_name"
+    cmp -s "$DIRECTORY_TEST/$report_name" "$DIRECTORY_TEST/$report_name.original" \
+        || fail_test '31-apply-check' "resume modified rejected report: $report_name"
+done
+
+printf '%s\n' 'not a directory' > "$DIRECTORY_TEST/unwritable-report-parent"
+FILE_LOG_UNWRITABLE="$DIRECTORY_TEST/unwritable.log"
+if TEST_LOG="$FILE_LOG_UNWRITABLE" PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --yes --report "$DIRECTORY_TEST/unwritable-report-parent/report.json" --json >/dev/null 2>&1; then
+    fail_test '31-apply-check' 'unwritable report destination was accepted'
+fi
+[ ! -e "$FILE_LOG_UNWRITABLE" ] || fail_test '31-apply-check' 'apply changed state before verifying the report destination'
 
 python3 - "$FILE_FIXTURE" "$DIRECTORY_TEST" <<'PY'
 import json
@@ -136,6 +196,10 @@ assert d["failed_actions"] == []
 assert "fixture-token" not in json.dumps(d)
 PY
 [ -s "$FILE_LOG" ] || fail_test '31-apply-check' 'apply did not invoke package command shims'
+grep -q 'apt-get' "$FILE_LOG" \
+    || fail_test '31-apply-check' 'confirmed apply did not invoke the expected package command'
+grep -q 'install' "$FILE_LOG" \
+    || fail_test '31-apply-check' 'confirmed apply did not invoke the expected package install'
 
 mkdir -p "$DIRECTORY_TEST/state"
 if ! TEST_LOG="$FILE_LOG" PATH="$DIRECTORY_SHIM:$PATH" XDG_STATE_HOME="$DIRECTORY_TEST/state" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --yes --json >/dev/null; then
@@ -177,6 +241,57 @@ assert len(d["completed_action_ids"]) == 4
 assert d["pending_action_ids"] == []
 assert d["failed_actions"] == []
 PY
+
+FILE_LOG_PROGRESS="$DIRECTORY_TEST/progress.log"
+FILE_LOG_PROGRESS_RESUME="$DIRECTORY_TEST/progress-resume.log"
+printf '0\n' > "$DIRECTORY_TEST/progress-count"
+if output_progress=$(TEST_COUNT_FILE="$DIRECTORY_TEST/progress-count" TEST_FAIL_AT=2 TEST_LOG="$FILE_LOG_PROGRESS" PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --yes --report "$DIRECTORY_TEST/progress.json" --json 2>&1); then
+    fail_test '31-apply-check' 'partial second-action failure returned success'
+fi
+python3 - "$DIRECTORY_TEST/progress.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert d["status"] == "failed"
+assert len(d["completed_action_ids"]) == 1
+assert len(d["failed_actions"]) == 1
+assert len(d["pending_action_ids"]) == 2
+PY
+[ "$(wc -l < "$FILE_LOG_PROGRESS")" -eq 1 ] \
+    || fail_test '31-apply-check' 'first action did not stop before the failed action'
+completed_target=$(python3 - "$DIRECTORY_TEST/progress.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+completed = set(d["completed_action_ids"])
+for action in d["actions"]:
+    if action["id"] in completed:
+        print(action["target"])
+        break
+PY
+)
+if ! TEST_LOG="$FILE_LOG_PROGRESS_RESUME" PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --resume "$DIRECTORY_TEST/progress.json" --json >/dev/null; then
+    fail_test '31-apply-check' 'resume from saved progress failed'
+fi
+[ "$(wc -l < "$FILE_LOG_PROGRESS_RESUME")" -eq 3 ] \
+    || fail_test '31-apply-check' 'resume did not run only unfinished actions'
+if grep -qF -- "$completed_target" "$FILE_LOG_PROGRESS_RESUME"; then
+    fail_test '31-apply-check' 'resume reran a previously completed action'
+fi
+
+rm -f "$DIRECTORY_TEST/interrupt-count"
+if output_interrupt=$(TEST_COUNT_FILE="$DIRECTORY_TEST/interrupt-count" TEST_KILL_AT=2 TEST_LOG="$DIRECTORY_TEST/interrupt.log" PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --yes --report "$DIRECTORY_TEST/interrupted.json" --json 2>&1); then
+    fail_test '31-apply-check' 'interrupted apply returned success'
+fi
+python3 - "$DIRECTORY_TEST/interrupted.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert len(d["completed_action_ids"]) == 1
+assert d.get("in_progress_action_id")
+PY
+if output_review=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --resume "$DIRECTORY_TEST/interrupted.json" --json 2>&1); then
+    fail_test '31-apply-check' 'resume accepted an interrupted in-progress action'
+fi
+printf '%s\n' "$output_review" | grep -qi 'review' \
+    || fail_test '31-apply-check' 'interrupted action refusal did not require review'
 
 python3 - "$DIRECTORY_TEST/resume.json" <<'PY'
 import json, sys

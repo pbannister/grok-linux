@@ -359,6 +359,71 @@ probe_result_o probe_runner_run(const json_value_o& o_check, const std::string& 
         }
         return o_result;
     }
+    if (probe_type_e::mime_default == e_type) {
+        const std::string s_mime = field_string(o_check, "mime");
+        std::string s_desktop = field_string(o_check, "desktop");
+        if (s_desktop.empty()) {
+            s_desktop = field_string(o_check, "handler");
+        }
+        if (s_mime.empty() || s_desktop.empty()) {
+            set_result(o_result, "UNKNOWN", "mime-default requires mime and desktop");
+            return o_result;
+        }
+        const std::vector<std::string> list_argv = {"xdg-mime", "query", "default", s_mime};
+        const process_result_o o_process = process_run_argv(list_argv, 5000);
+        o_result.command = command_array(list_argv);
+        if (o_process.error || o_process.is_timed_out || 127 == o_process.i_exit_code) {
+            set_result(o_result, "UNKNOWN", "xdg-mime unavailable");
+            return o_result;
+        }
+        if (!o_process.is_ok) {
+            set_result(o_result, "UNKNOWN", "xdg-mime query failed");
+            return o_result;
+        }
+        const std::string s_handler = text_trim(o_process.s_standard_output);
+        if (s_handler == s_desktop) {
+            set_result(o_result, "PASS", "default MIME handler: " + s_handler);
+        } else if (s_handler.empty()) {
+            set_result(o_result, "FAIL", "no default MIME handler for " + s_mime);
+        } else {
+            set_result(o_result, "FAIL", "default MIME handler is " + s_handler);
+        }
+        return o_result;
+    }
+    if (probe_type_e::gnome_extension_enabled == e_type) {
+        std::string s_name = field_string(o_check, "name");
+        if (s_name.empty()) {
+            s_name = field_string(o_check, "uuid");
+        }
+        if (s_name.empty()) {
+            s_name = field_string(o_check, "id");
+        }
+        if (s_name.empty()) {
+            set_result(o_result, "UNKNOWN", "gnome-extension-enabled requires name");
+            return o_result;
+        }
+        const std::vector<std::string> list_argv = {"gsettings", "get", "org.gnome.shell",
+                                                     "enabled-extensions"};
+        const process_result_o o_process = process_run_argv(list_argv, 5000);
+        o_result.command = command_array(list_argv);
+        if (o_process.error || o_process.is_timed_out || 127 == o_process.i_exit_code) {
+            set_result(o_result, "UNKNOWN", "gsettings unavailable");
+            return o_result;
+        }
+        if (!o_process.is_ok) {
+            set_result(o_result, "UNKNOWN", "GNOME extension query failed");
+            return o_result;
+        }
+        const std::string s_output = o_process.s_standard_output;
+        const bool has_extension = std::string::npos != s_output.find("'" + s_name + "'") ||
+                                   std::string::npos != s_output.find("\"" + s_name + "\"");
+        if (has_extension) {
+            set_result(o_result, "PASS", "GNOME extension enabled: " + s_name);
+        } else {
+            set_result(o_result, "FAIL", "GNOME extension not enabled: " + s_name);
+        }
+        return o_result;
+    }
     if (probe_type_e::flatpak_app_installed == e_type) {
         const std::string s_name = field_string(o_check, "name");
         if (s_name.empty()) {
