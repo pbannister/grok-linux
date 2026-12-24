@@ -46,7 +46,7 @@ A single static binary with subcommands:
 - `intent plan [--manifest FILE] [--distro auto] [--root PATH] [--secrets-file PATH] [--provider-catalog FILE] [--today DATE] [--json]` — resolves providers, detects conflicts, shows already-satisfied abilities, gaps, and manual steps; never mutates.
 - `intent apply [--manifest FILE] [--plan FILE] [--yes] [--dry-run] [--root PATH] [--secrets-file PATH] [--provider-catalog FILE] [--today DATE] [--offline-bundle FILE] [--report FILE] [--resume REPORT] [--json]` — performs preflight, executes the reviewed plan idempotently, delegates to distro package manager and native config tools, supports rollback/snapshot hooks, emits `intent-report/v1` status with `--json`, writes a resumable report, and resumes a recorded partial failure.
 - `intent check [--manifest FILE] [--root PATH] [--secrets-file PATH] [--today DATE] [--json]` — runs acceptance probes and reports PASS/WARN/FAIL against intents without printing secret values.
-- `intent diff [--manifest FILE] [--json]` — compares live host state with approved intent and reports drift or unrecorded change.
+- `intent diff [--manifest FILE] [--root PATH] [--today DATE] [--json]` — compares live host state with approved intent and reports drift or unrecorded change.
 - `intent validate [--manifest FILE] [--provider-catalog FILE] [--json]` — validates manifest syntax, schema version, IDs, constraints, provider catalog compatibility, and check references without touching the host.
 - `intent secrets template|check|set [--json]` — create an empty plaintext secrets template, check IDs and permissions without printing values, or set one value from stdin without `argv` exposure; `--json` emits `intent-secrets-report/v1` status without values.
 

@@ -7,3 +7,4 @@
 - `05-intent-configuration-read-only-discovery.md` — Implement M2 read-only discovery.
 - `06-intent-configuration-provider-planner.md` — Implement M3 provider catalog and planner.
 - `07-intent-configuration-apply-check-mvp.md` — Implement M4 apply and check MVP.
+- `08-intent-configuration-export-diff.md` — Implement M5 approval and export workflow.

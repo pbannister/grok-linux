@@ -32,8 +32,11 @@ add_library(intent_support STATIC
     apply/intent_secrets.cpp
     check/constraint_check.cpp
     check/intent_check.cpp
+    check/intent_diff.cpp
     check/probe_runner.cpp
     check/probe_type.cpp
+    core/intent_bundle.cpp
+    core/intent_exchange.cpp
     core/intent_manifest.cpp
     core/intent_model.cpp
     core/intent_schema.cpp
@@ -83,10 +86,16 @@ add_executable(discovery_tests
 )
 target_link_libraries(discovery_tests PRIVATE intent_support)
 
+add_executable(export_tests
+    tests/export_tests.cpp
+)
+target_link_libraries(export_tests PRIVATE intent_support)
+
 if(INTENT_STATIC_LINK)
     target_link_options(intent PRIVATE -static)
     target_link_options(util_tests PRIVATE -static)
     target_link_options(manifest_tests PRIVATE -static)
     target_link_options(vertical_slice_tests PRIVATE -static)
     target_link_options(discovery_tests PRIVATE -static)
+    target_link_options(export_tests PRIVATE -static)
 endif()

@@ -5,6 +5,9 @@
 #include "apply/intent_secrets.h"
 #include "check/constraint_check.h"
 #include "check/intent_check.h"
+#include "check/intent_diff.h"
+#include "core/intent_bundle.h"
+#include "core/intent_exchange.h"
 #include "core/intent_manifest.h"
 #include "core/intent_result.h"
 #include "core/intent_schema.h"
@@ -29,8 +32,11 @@ const char* const A_USAGE = "Usage: intent <command> [options]\n"
                             "Commands:\n"
                             "  discover    Propose intents from the host (read-only).\n"
                             "  validate    Validate an intent manifest.\n"
+                            "  export      Export the approved manifest and checksum.\n"
+                            "  import      Import and validate an exported manifest.\n"
                             "  plan        Resolve providers into a plan.\n"
                             "  check       Run acceptance probes against the manifest.\n"
+                            "  diff        Compare live state with the approved intent.\n"
                             "  apply       Apply a plan or preview it with --dry-run.\n"
                             "  secrets     Manage the plaintext secrets file.\n"
                             "\n"
@@ -56,6 +62,37 @@ const char* const A_VALIDATE_USAGE =
     "  --provider-catalog FILE  Validate against a provider catalog override.\n"
     "  --json                 Emit intent-validate/v1 JSON.\n"
     "  --help, -h             Show this help.\n";
+
+const char* const A_EXPORT_USAGE =
+    "Usage: intent export [--manifest FILE] [--output FILE] [--checksum FILE]\n"
+    "                     [--offline-bundle FILE] [--provider-catalog FILE]\n"
+    "\n"
+    "Options:\n"
+    "  --manifest FILE          Manifest path.\n"
+    "  --output FILE            Manifest output path.\n"
+    "  --checksum FILE          Checksum sidecar output path.\n"
+    "  --offline-bundle FILE    Write an intent-bundle/v1 JSON manifest.\n"
+    "  --provider-catalog FILE  Provider catalog override.\n";
+
+const char* const A_IMPORT_USAGE =
+    "Usage: intent import [--input FILE] [--checksum FILE] [--output FILE]\n"
+    "                     [--provider-catalog FILE] [--json]\n"
+    "\n"
+    "Options:\n"
+    "  --input FILE             Manifest input path.\n"
+    "  --checksum FILE          Checksum sidecar path.\n"
+    "  --output FILE            Write validated manifest to FILE.\n"
+    "  --provider-catalog FILE  Provider catalog override.\n"
+    "  --json                   Emit intent-import/v1 JSON.\n";
+
+const char* const A_DIFF_USAGE =
+    "Usage: intent diff [--manifest FILE] [--root PATH] [--today DATE] [--json]\n"
+    "\n"
+    "Options:\n"
+    "  --manifest FILE   Manifest path.\n"
+    "  --root PATH       Host root for probes.\n"
+    "  --today DATE      ISO date override.\n"
+    "  --json            Emit intent-diff/v1 JSON.\n";
 
 const char* const A_PLAN_USAGE =
     "Usage: intent plan [--manifest FILE] [--distro auto|ubuntu|fedora] [--root PATH]\n"
@@ -657,6 +694,234 @@ int run_apply(int i_argument_count, char** p_arguments) {
     return o_apply.i_exit_code;
 }
 
+int run_export(int i_argument_count, char** p_arguments) {
+    std::string s_manifest_path = intent_manifest_default_path();
+    std::string s_output_path;
+    std::string s_checksum_path;
+    std::string s_bundle_path;
+    std::string s_provider_catalog_path;
+    bool is_output_explicit = false;
+    bool is_checksum_explicit = false;
+    for (int i_index = 2; i_index < i_argument_count; ++i_index) {
+        const std::string s_argument = p_arguments[i_index];
+        if ("--manifest" == s_argument || "--output" == s_argument || "--checksum" == s_argument ||
+            "--offline-bundle" == s_argument || "--provider-catalog" == s_argument) {
+            if (i_argument_count <= i_index + 1) {
+                std::cerr << "intent: " << s_argument << " requires a value\n";
+                return 2;
+            }
+            ++i_index;
+            if ("--manifest" == s_argument) {
+                s_manifest_path = p_arguments[i_index];
+            } else if ("--output" == s_argument) {
+                s_output_path = p_arguments[i_index];
+                is_output_explicit = true;
+            } else if ("--checksum" == s_argument) {
+                s_checksum_path = p_arguments[i_index];
+                is_checksum_explicit = true;
+            } else if ("--offline-bundle" == s_argument) {
+                s_bundle_path = p_arguments[i_index];
+            } else {
+                s_provider_catalog_path = p_arguments[i_index];
+            }
+            continue;
+        }
+        if ("--help" == s_argument || "-h" == s_argument) {
+            std::cout << A_EXPORT_USAGE;
+            return 0;
+        }
+        std::cerr << "intent: unsupported export option: " << s_argument << "\n";
+        return 2;
+    }
+    if (s_output_path.empty()) {
+        s_output_path = intent_manifest_default_path();
+    }
+    if (s_checksum_path.empty()) {
+        s_checksum_path = s_output_path + ".sha256";
+    }
+    std::string s_provider_catalog_id;
+    if (!s_provider_catalog_path.empty()) {
+        std::string s_error;
+        if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
+            std::cerr << "intent: provider catalog: " << s_error << "\n";
+            return 2;
+        }
+    }
+    const intent_validate_result_o o_valid =
+        intent_validate_file(s_manifest_path, s_provider_catalog_id);
+    if (!o_valid.is_ok) {
+        print_manifest_errors(o_valid);
+        return 2;
+    }
+    const intent_export_result_o o_export = intent_exchange_export(
+        o_valid, s_output_path,
+        is_output_explicit || s_output_path != intent_manifest_default_path(), s_checksum_path,
+        is_checksum_explicit || s_checksum_path != s_output_path + ".sha256");
+    if (!o_export.is_ok) {
+        std::cerr << "intent: export failed: " << o_export.s_error << "\n";
+        return 2;
+    }
+    if (!s_bundle_path.empty()) {
+        intent_bundle_o o_bundle;
+        o_bundle.s_created_on = clock_utc_today();
+        o_bundle.s_manifest_checksum = o_valid.s_checksum_sha256;
+        o_bundle.s_transport_note = "carry the plaintext secrets file separately";
+        std::string s_error;
+        if (!intent_bundle_write_file(s_bundle_path, o_bundle, s_error)) {
+            std::cerr << "intent: export bundle failed: " << s_error << "\n";
+            return 2;
+        }
+    }
+    std::cout << "manifest exported: " << s_output_path << "\n"
+              << "checksum exported: " << s_checksum_path << "\n";
+    return 0;
+}
+
+int run_import(int i_argument_count, char** p_arguments) {
+    std::string s_input_path = intent_manifest_default_path();
+    std::string s_checksum_path;
+    std::string s_output_path;
+    std::string s_provider_catalog_path;
+    bool is_json = false;
+    for (int i_index = 2; i_index < i_argument_count; ++i_index) {
+        const std::string s_argument = p_arguments[i_index];
+        if ("--input" == s_argument || "--checksum" == s_argument || "--output" == s_argument ||
+            "--provider-catalog" == s_argument) {
+            if (i_argument_count <= i_index + 1) {
+                std::cerr << "intent: " << s_argument << " requires a value\n";
+                return 2;
+            }
+            ++i_index;
+            if ("--input" == s_argument) {
+                s_input_path = p_arguments[i_index];
+            } else if ("--checksum" == s_argument) {
+                s_checksum_path = p_arguments[i_index];
+            } else if ("--output" == s_argument) {
+                s_output_path = p_arguments[i_index];
+            } else {
+                s_provider_catalog_path = p_arguments[i_index];
+            }
+            continue;
+        }
+        if ("--json" == s_argument) {
+            is_json = true;
+            continue;
+        }
+        if ("--help" == s_argument || "-h" == s_argument) {
+            std::cout << A_IMPORT_USAGE;
+            return 0;
+        }
+        std::cerr << "intent: unsupported import option: " << s_argument << "\n";
+        return 2;
+    }
+    if (s_checksum_path.empty()) {
+        s_checksum_path = s_input_path + ".sha256";
+    }
+    std::string s_provider_catalog_id;
+    if (!s_provider_catalog_path.empty()) {
+        std::string s_error;
+        if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
+            std::cerr << "intent: provider catalog: " << s_error << "\n";
+            return 2;
+        }
+    }
+    const intent_import_result_o o_import =
+        intent_exchange_import(s_input_path, s_checksum_path, s_provider_catalog_id);
+    if (o_import.is_ok && !s_output_path.empty()) {
+        const file_write_result_o o_write = file_system_write_text_atomic(
+            s_output_path, o_import.validation.s_canonical_json, 0644);
+        if (!o_write.is_ok) {
+            std::cerr << "intent: cannot write imported manifest: " << o_write.error.message()
+                      << "\n";
+            return 2;
+        }
+    }
+    if (is_json) {
+        json_value_o o_report = json_make_object();
+        json_object_set(o_report, "schema", json_make_string("intent-import/v1"));
+        json_object_set(o_report, "manifest_path", json_make_string(s_input_path));
+        json_object_set(o_report, "valid", json_make_bool(o_import.is_ok));
+        json_object_set(o_report, "checksum_status",
+                        json_make_string(o_import.is_ok ? "ok" : "failed"));
+        json_object_set(o_report, "schema_status",
+                        json_make_string(o_import.is_ok ? "ok" : "failed"));
+        json_object_set(o_report, "catalog_status",
+                        json_make_string(o_import.is_ok ? "ok" : "failed"));
+        json_object_set(o_report, "validation_status",
+                        json_make_string(o_import.is_ok ? "ok" : "failed"));
+        json_value_o o_errors = json_make_array();
+        if (!o_import.is_ok && !o_import.s_error.empty()) {
+            json_array_push(o_errors, json_make_string(o_import.s_error));
+        }
+        json_object_set(o_report, "errors", std::move(o_errors));
+        std::cout << json_write_compact(o_report) << "\n";
+    } else if (!o_import.is_ok) {
+        std::cerr << "intent: import failed: " << o_import.s_error << "\n";
+    } else if (s_output_path.empty()) {
+        std::cout << o_import.validation.s_canonical_json;
+    } else {
+        std::cout << "manifest imported: " << s_output_path << "\n";
+    }
+    return o_import.is_ok ? 0 : 2;
+}
+
+int run_diff(int i_argument_count, char** p_arguments) {
+    std::string s_manifest_path = intent_manifest_default_path();
+    std::string s_today;
+    std::string s_host_root = "/";
+    bool is_json = false;
+    for (int i_index = 2; i_index < i_argument_count; ++i_index) {
+        const std::string s_argument = p_arguments[i_index];
+        if ("--manifest" == s_argument || "--root" == s_argument || "--today" == s_argument) {
+            if (i_argument_count <= i_index + 1) {
+                std::cerr << "intent: " << s_argument << " requires a value\n";
+                return 2;
+            }
+            ++i_index;
+            if ("--manifest" == s_argument) {
+                s_manifest_path = p_arguments[i_index];
+            } else if ("--root" == s_argument) {
+                s_host_root = p_arguments[i_index];
+            } else {
+                s_today = p_arguments[i_index];
+            }
+            continue;
+        }
+        if ("--json" == s_argument) {
+            is_json = true;
+            continue;
+        }
+        if ("--help" == s_argument || "-h" == s_argument) {
+            std::cout << A_DIFF_USAGE;
+            return 0;
+        }
+        std::cerr << "intent: unsupported diff option: " << s_argument << "\n";
+        return 2;
+    }
+    std::string s_error;
+    if (0 != parse_today(s_today, s_error)) {
+        std::cerr << "intent: " << s_error << "\n";
+        return 2;
+    }
+    const intent_validate_result_o o_valid = intent_validate_file(s_manifest_path);
+    if (!o_valid.is_ok) {
+        print_manifest_errors(o_valid);
+        return 2;
+    }
+    const intent_diff_result_o o_diff =
+        intent_diff_run(o_valid.manifest, o_valid.s_checksum_sha256, s_today, s_host_root);
+    if (!o_diff.is_ok) {
+        std::cerr << "intent: diff failed: " << o_diff.s_error << "\n";
+        return 2;
+    }
+    if (is_json) {
+        std::cout << json_write_compact(o_diff.report) << "\n";
+    } else {
+        std::cout << "diff status: " << (o_diff.has_drift ? "drift" : "clean") << "\n";
+    }
+    return o_diff.has_drift ? 1 : 0;
+}
+
 int run_secrets(int i_argument_count, char** p_arguments) {
     if (3 > i_argument_count) {
         std::cerr << A_SECRETS_USAGE;
@@ -786,11 +1051,20 @@ int intent_cli_run(int i_argument_count, char** p_arguments) {
     if ("validate" == s_argument) {
         return run_validate(i_argument_count, p_arguments);
     }
+    if ("export" == s_argument) {
+        return run_export(i_argument_count, p_arguments);
+    }
+    if ("import" == s_argument) {
+        return run_import(i_argument_count, p_arguments);
+    }
     if ("plan" == s_argument) {
         return run_plan(i_argument_count, p_arguments);
     }
     if ("check" == s_argument) {
         return run_check(i_argument_count, p_arguments);
+    }
+    if ("diff" == s_argument) {
+        return run_diff(i_argument_count, p_arguments);
     }
     if ("apply" == s_argument) {
         return run_apply(i_argument_count, p_arguments);
