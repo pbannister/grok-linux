@@ -16,6 +16,16 @@ The [interface walkthrough](18-desktop-interface-design.md#compose-a-draft) is t
 Include conflicting preferences, a partially selected intent, and an optional intent in the fixtures.
 Verify that unresolved conflicts block approval and that saved output passes the real CLI validator.
 
+### Interface acceptance checks
+
+- **D1:** Can a keyboard user return from source details to the same search result with focus restored?
+- **D2:** Does selecting a validation issue reveal its field and correction without losing edits in another section?
+- **D2:** Does editing during validation prevent an older result from marking the draft valid?
+- **D3:** Does the walkthrough show three selected abilities across two sources after filtering down to one result?
+- **D3:** Can a user undo a removal and revisit a conflict without losing unrelated decisions?
+- **D1–D3:** Can a user complete each workflow at twice the normal text size in a narrow window?
+- **D1–D3:** Does a screen reader announce partial selection, counts, and validation results without unexpected focus changes?
+
 ## Later milestones
 
 | Milestone | Deliverable | Acceptance check |
