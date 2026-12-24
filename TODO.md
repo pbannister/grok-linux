@@ -9,7 +9,7 @@
 * [x] Draft and ratify conforming task files in `prompts/tasks/` for M0, M1, and M1.5 after the feature and open-question reviews (drafted; awaiting ratification).
 * [x] After ratifying feature `04`, the open questions, and the C++ plan, write the outcome record under `records/` per `common.in/records/README.md` before starting M0.
 * [x] Execute the low-risk cleanup list after review: disabled snap revisions, stale Docker images, old AppImages, duplicate CUPS, unused PulseAudio, and residual-config packages (2026-12-23).
-* [ ] Review `documents/02-deducing-intent.md` with the owner and confirm or correct the intent confidence ratings.
+* [x] Review `documents/02-deducing-intent.md` with the owner and confirm or correct the intent confidence ratings (2026-12-23).
 * [ ] Choose the target distribution and the primary packaging/container policy for the rebuild.
 * [ ] Pick one or two adjacent intents from `documents/05-adjacent-intents-and-additions.md` and run one small experiment each before expanding the stack.
 * [ ] Run the two candidate configuration experiments from `documents/06-intent-configuration-practices.md`: Home Manager/NixOS VM and Bluefin DX/bootc VM, against the same acceptance checks.
@@ -45,6 +45,7 @@ See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent q
 * [x] Start `grok-linux` from `00-project-skeleton` and replace skeleton placeholders (2026-12-23).
 * [x] Execute the encrypted external `restic` backup and restore drill for the first rebuild gate (2026-12-23).
 * [x] Execute the reviewed low-risk host cleanup: residual configs, disabled snap revisions, old AppImages, stale Docker storage, PulseAudio packages, and duplicate snap CUPS proxy (2026-12-23).
+* [x] Review and confirm all 14 intent confidence ratings and the HQ-01 through HQ-06 defaults with the owner (2026-12-23).
 * [x] Capture the host configuration inventory in `documents/01-host-configuration-inventory.md` (verified 2026-12-23).
 * [x] Deduce and document the intent model in `documents/02-deducing-intent.md` (2026-12-23).
 * [x] Inventory component fit, cleanup candidates, and alternatives in `documents/03-component-fit-inventory.md` (2026-12-23).

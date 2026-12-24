@@ -32,7 +32,7 @@ Each intent has an identifier used by the later inventory and rebuild documents.
 - Evidence: Hugging Face cache (about 28 GiB) with Qwen2.5-Coder, Qwen3.5, Gemma 4 and image-model caches; Unsloth workspace (about 27 GiB).
 - Evidence: OpenCode, Aider via pipx, Copilot configuration, VS Code extensions for OpenCode, ChatGPT, Claude-style agents, llama.cpp, Jupyter.
 - Evidence: `.hermes` agent gateway service, Hex background dictation service and autostart.
-- Evidence: old Docker images for Ollama and ROCm PyTorch, now unused, show an earlier version of the same intent.
+- Evidence: old Docker images for Ollama and ROCm PyTorch were removed in the 2026-12-23 cleanup; they showed an earlier version of the same intent.
 - Fit: strong; constrained by 16 GiB installed memory (about 14 GiB usable, shared with the iGPU) and no discrete GPU, but deliberately tuned for small models.
 
 ### INTENT-03 — Linux desktop integration and application packaging (confidence: high)
@@ -99,7 +99,7 @@ Each intent has an identifier used by the later inventory and rebuild documents.
 - Evidence: Ubuntu Pro ESM, livepatch, unattended upgrades, AppArmor, UFW, firmware updater, systemd journal, Sysprof, Resources, Logs.
 - Evidence: apt, snap, AppImage, pipx, uv, NVM, npm, Nix, Docker, Incus, Wine; `dnf` and `rpm` installed on an Ubuntu host; `/nix` store present despite inactive daemon.
 - Evidence: old disabled PPAs for AMDGPU/Docker/ROCm/Steam and residual packages from multiple Ubuntu releases.
-- Contradiction: security tooling coexists with Secure Boot disabled, no disk encryption, no snapshot/backup scheme, and heavy stale state.
+- Contradiction: security tooling coexists with Secure Boot disabled, no disk encryption, and no snapshot scheme; the encrypted backup gate and low-risk cleanup completed on 2026-12-23, but lifecycle hardening remains incomplete.
 - Fit: strong intent, incomplete execution; this is the clearest area where a rebuild should improve rather than copy.
 
 ### INTENT-11 — Communication, collaboration, and living-room media (confidence: medium)
@@ -113,7 +113,7 @@ Each intent has an identifier used by the later inventory and rebuild documents.
 
 - Ability statement: print documents and images to a color laser printer and capture documents.
 - Evidence: system CUPS and printer queue for a Brother color laser; Simple Scan and Document Scanner; libcups; print notifications daemon.
-- Evidence: snap CUPS also installed and running, duplicating the apt CUPS service.
+- Evidence: the snap CUPS proxy was removed in the 2026-12-23 cleanup; system CUPS owns the Brother queue.
 - Evidence: only a webcam is exposed by SANE; no flatbed scanner detected.
 - Fit: solid for printing, weak for scanning; duplicate CUPS is accidental.
 
@@ -121,15 +121,15 @@ Each intent has an identifier used by the later inventory and rebuild documents.
 
 - Ability statement: stay current with kernel, GNOME, graphics, AI runtimes, and packaging, while retaining experiments.
 - Evidence: Ubuntu 26.04 with 7.0 kernel, frequent snap refreshes, current VS Code/Chrome, Ubuntu Pro, livepatch.
-- Evidence: many old kernels and residual configs, 33 disabled snap revisions, three older AppImages, stale Docker images, and 12 Node versions.
+- Evidence: old kernel packages, residual configurations, 33 disabled snap revisions, old AppImage copies, and stale Docker storage were present; the 2026-12-23 cleanup removed the residual configs, disabled snap revisions, old AppImages, stale Docker storage, and snap CUPS, while 12 Node versions remain.
 - Fit: intent is real, but the maintenance mechanism is weak; a rebuild should separate active from archived experiments.
 
-### INTENT-14 — Data protection, backup, and recovery (confidence: high as a prerequisite; currently unmet)
+### INTENT-14 — Data protection, backup, and recovery (confidence: high as a prerequisite; backup gate met 2026-12-23)
 
 - Ability statement: protect source code, personal documents, keys, and configuration with encrypted backup, tested restore, disk encryption, and snapshot or rollback capability.
 - Evidence: the host stores projects, notes, application data, model caches, and credentials on an unencrypted root filesystem with no snapshot scheme observed.
-- Evidence: `documents/04-rebuild-capability-map.md` makes backup and restore the first rebuild gate, and `documents/10-secret-preservation-plan.md` defines separate secret transport outside Git.
-- Missing: no encrypted backup target, no tested restore procedure, no LUKS encryption, and no snapshot or rollback scheme.
+- Evidence: the encrypted external `restic` backup and restore drill passed on 2026-12-23; `documents/04-rebuild-capability-map.md` makes backup and restore the first rebuild gate, and `documents/10-secret-preservation-plan.md` defines separate secret transport outside Git.
+- Remaining: no LUKS root encryption and no snapshot or rollback scheme on the current host; `documents/12-backup-encryption-plan.md` records the plan for the rebuild.
 - Fit: high as a required capability; it is a prerequisite for cleanup and rebuild work rather than an optional addition.
 
 ## Usage Evidence and Confidence Review
@@ -140,6 +140,13 @@ Each intent has an identifier used by the later inventory and rebuild documents.
 - Optional local usage checks use package install dates, file access or modification times, recent project directories, service or timer activity, printer job history, Steam playtime, and llama preset or model access times.
 - Usage checks remain opt-in and never read browser history, shell history, browser profiles, document contents, secret files, private keys, or process argument lists by default; records keep only aggregated or redacted observations.
 - Record each confidence change and its evidence date in this document when an intent is confirmed, downgraded, or rejected.
+
+## Owner Confidence Review
+
+Owner review on 2026-12-23 confirmed all 14 intent confidence ratings and kept the proposed defaults for HQ-01 through HQ-06.
+- Confirmed: INTENT-01 through INTENT-14 at the ratings above; none was rejected or downgraded.
+- Confirmed treatment: GNOME Calls and telephony remain residual, Nix remains an experiment, ROCm remains conditional, multilingual input remains latent, Wine remains conditional, and OVS/LXC remain candidates for removal after dependency confirmation.
+- Updated evidence: the encrypted `restic` backup and restore drill completed on 2026-12-23, and the low-risk cleanup removed residual configs, disabled snap revisions, old AppImages, stale Docker storage, PulseAudio packages, and the snap CUPS proxy.
 
 ## Intents the Host Does Not Clearly Have
 
