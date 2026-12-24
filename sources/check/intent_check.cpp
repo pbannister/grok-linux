@@ -1,5 +1,6 @@
 #include "check/intent_check.h"
 
+#include "check/constraint_check.h"
 #include "check/probe_runner.h"
 #include "util/clock.h"
 
@@ -10,7 +11,7 @@ namespace intent {
 
 intent_check_result_o intent_check_run(const intent_manifest_o& o_manifest,
                                        const std::string& s_manifest_checksum,
-                                       const std::string& s_today) {
+                                       const std::string& s_today, const std::string& s_host_root) {
     intent_check_result_o o_result;
     json_value_o o_results = json_make_array();
     bool has_required_failure = false;
@@ -27,7 +28,7 @@ intent_check_result_o intent_check_run(const intent_manifest_o& o_manifest,
                 has_unknown = true;
             }
             for (const json_value_o& o_check : o_ability.list_checks) {
-                const probe_result_o o_probe = probe_runner_run(o_check, s_today);
+                const probe_result_o o_probe = probe_runner_run(o_check, s_today, s_host_root);
                 json_value_o o_check_result = json_make_object();
                 const json_value_o* p_type = json_object_get(o_check, "type");
                 json_object_set(
@@ -66,6 +67,26 @@ intent_check_result_o intent_check_run(const intent_manifest_o& o_manifest,
     }
     o_result.has_failure = has_required_failure;
     o_result.is_ok = !has_required_failure;
+    const constraint_eval_o o_constraints =
+        constraint_check_evaluate(o_manifest, s_today, s_host_root);
+    if (!o_constraints.is_ok) {
+        has_required_failure = true;
+    }
+    json_value_o o_constraint_results = json_make_array();
+    for (const constraint_result_o& o_constraint : o_constraints.list_results) {
+        json_value_o o_entry = json_make_object();
+        json_object_set(o_entry, "constraint", json_make_string(o_constraint.s_constraint));
+        json_object_set(o_entry, "status", json_make_string(o_constraint.s_status));
+        json_object_set(o_entry, "evidence", json_make_string(o_constraint.s_evidence));
+        json_array_push(o_constraint_results, std::move(o_entry));
+        if ("FAIL" == o_constraint.s_status) {
+            has_required_failure = true;
+        } else if ("WARN" == o_constraint.s_status) {
+            has_warn = true;
+        }
+    }
+    o_result.has_failure = has_required_failure;
+    o_result.is_ok = !has_required_failure;
     if (has_required_failure) {
         o_result.s_status = "FAIL";
     } else if (has_optional_failure || has_warn) {
@@ -83,6 +104,7 @@ intent_check_result_o intent_check_run(const intent_manifest_o& o_manifest,
         json_make_string(s_today.empty() ? clock_utc_timestamp() : s_today + "T00:00:00Z"));
     json_object_set(o_report, "status", json_make_string(o_result.s_status));
     json_object_set(o_report, "results", std::move(o_results));
+    json_object_set(o_report, "constraints", std::move(o_constraint_results));
     o_result.report = std::move(o_report);
     return o_result;
 }

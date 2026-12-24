@@ -17,7 +17,8 @@ struct intent_check_result_o {
 
 intent_check_result_o intent_check_run(const intent_manifest_o& o_manifest,
                                        const std::string& s_manifest_checksum,
-                                       const std::string& s_today);
+                                       const std::string& s_today,
+                                       const std::string& s_host_root = "/");
 
 } // namespace intent
 

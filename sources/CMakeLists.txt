@@ -27,7 +27,10 @@ add_library(intent_support STATIC
     apply/action.cpp
     apply/action_executor.cpp
     apply/intent_apply.cpp
+    apply/intent_lock.cpp
     apply/intent_report.cpp
+    apply/intent_secrets.cpp
+    check/constraint_check.cpp
     check/intent_check.cpp
     check/probe_runner.cpp
     check/probe_type.cpp

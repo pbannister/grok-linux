@@ -14,7 +14,8 @@ struct probe_result_o {
     std::string s_timestamp;
 };
 
-probe_result_o probe_runner_run(const json_value_o& o_check, const std::string& s_today);
+probe_result_o probe_runner_run(const json_value_o& o_check, const std::string& s_today,
+                                const std::string& s_host_root = "/");
 
 } // namespace intent
 

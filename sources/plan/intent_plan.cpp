@@ -238,27 +238,45 @@ intent_plan_result_o intent_plan_build_with_options(const intent_manifest_o& o_m
                 has_gaps = true;
                 continue;
             }
-            const adapter_render_o o_rendered = render_provider_action(
-                o_resolution.provider.s_provider, o_resolution.provider.s_package);
-            if (!o_rendered.is_ok) {
-                json_value_o o_gap = json_make_object();
-                json_object_set(o_gap, "intent", json_make_string(o_entry.s_id));
-                json_object_set(o_gap, "ability", json_make_string(o_ability.s_id));
-                json_object_set(o_gap, "reason", json_make_string(o_rendered.s_error));
-                json_array_push(o_gaps, std::move(o_gap));
-                has_gaps = true;
-                continue;
-            }
+            const bool is_generic_action =
+                !o_resolution.provider.s_action_type.empty() &&
+                "package-install" != o_resolution.provider.s_action_type &&
+                "package-remove" != o_resolution.provider.s_action_type;
             action_o o_action;
+            if (is_generic_action) {
+                o_action.s_type = o_resolution.provider.s_action_type;
+                o_action.s_target = o_resolution.provider.s_package;
+                o_action.s_provider = o_resolution.provider.s_provider;
+                o_action.s_reason = o_resolution.s_reason;
+                o_action.s_scope = o_resolution.provider.s_scope;
+                o_action.s_content = o_resolution.provider.s_content;
+                o_action.s_allowed_root = o_resolution.provider.s_allowed_root;
+                o_action.u_mode = o_resolution.provider.u_mode;
+                o_action.is_replace = o_resolution.provider.is_replace;
+                o_action.is_secret_bearing = o_resolution.provider.is_secret_bearing;
+                o_action.is_already_satisfied = false;
+            } else {
+                const adapter_render_o o_rendered = render_provider_action(
+                    o_resolution.provider.s_provider, o_resolution.provider.s_package);
+                if (!o_rendered.is_ok) {
+                    json_value_o o_gap = json_make_object();
+                    json_object_set(o_gap, "intent", json_make_string(o_entry.s_id));
+                    json_object_set(o_gap, "ability", json_make_string(o_ability.s_id));
+                    json_object_set(o_gap, "reason", json_make_string(o_rendered.s_error));
+                    json_array_push(o_gaps, std::move(o_gap));
+                    has_gaps = true;
+                    continue;
+                }
+                o_action.s_type = o_rendered.s_type;
+                o_action.s_target = o_rendered.s_target;
+                o_action.s_provider = o_rendered.s_provider;
+                o_action.s_reason = o_resolution.s_reason;
+                o_action.is_already_satisfied = query_installed(o_resolution.provider.s_provider,
+                                                                o_resolution.provider.s_package);
+            }
             o_action.s_id = o_ability.s_id + "-" + o_resolution.provider.s_id;
             o_action.s_intent = o_entry.s_id;
             o_action.s_ability = o_ability.s_id;
-            o_action.s_type = o_rendered.s_type;
-            o_action.s_target = o_rendered.s_target;
-            o_action.s_provider = o_rendered.s_provider;
-            o_action.s_reason = o_resolution.s_reason;
-            o_action.is_already_satisfied =
-                query_installed(o_resolution.provider.s_provider, o_resolution.provider.s_package);
             o_action.list_checks = o_ability.list_checks;
             o_result.list_actions.push_back(o_action);
             json_array_push(o_actions, action_to_json(o_action));

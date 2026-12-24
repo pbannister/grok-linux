@@ -12,7 +12,15 @@ struct action_executor_result_o {
     std::string s_message;
 };
 
+struct action_executor_options_o {
+    bool is_dry_run = false;
+    std::string s_host_root = "/";
+};
+
 action_executor_result_o action_executor_run(const action_o& o_action, bool is_dry_run);
+action_executor_result_o
+action_executor_run_with_options(const action_o& o_action,
+                                 const action_executor_options_o& o_options);
 
 } // namespace intent
 

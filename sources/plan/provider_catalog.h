@@ -22,7 +22,14 @@ struct provider_entry_o {
     std::string s_package;
     std::string s_app_layer;
     std::string s_version_floor;
+    std::string s_action_type;
+    std::string s_scope;
+    std::string s_content;
+    std::string s_allowed_root;
+    unsigned int u_mode = 0644;
     bool is_proprietary = false;
+    bool is_replace = false;
+    bool is_secret_bearing = false;
     provider_hardware_o hardware;
 };
 

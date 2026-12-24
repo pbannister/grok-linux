@@ -123,6 +123,34 @@ bool provider_catalog_load_text(const std::string& s_text, provider_catalog_o& o
         }
         get_string(o_provider, "app_layer", o_entry.s_app_layer, list_errors, false);
         get_string(o_provider, "version_floor", o_entry.s_version_floor, list_errors, false);
+        get_string(o_provider, "action_type", o_entry.s_action_type, list_errors, false);
+        get_string(o_provider, "scope", o_entry.s_scope, list_errors, false);
+        get_string(o_provider, "content", o_entry.s_content, list_errors, false);
+        get_string(o_provider, "allowed_root", o_entry.s_allowed_root, list_errors, false);
+        const json_value_o* p_mode = json_object_get(o_provider, "mode");
+        if (nullptr != p_mode) {
+            if (json_value_o::kind_e::number_value != p_mode->kind || 0.0 > p_mode->number_data) {
+                add_error(list_errors, "provider catalog mode must be a non-negative number");
+                return false;
+            }
+            o_entry.u_mode = static_cast<unsigned int>(p_mode->number_data);
+        }
+        const json_value_o* p_replace = json_object_get(o_provider, "replace");
+        if (nullptr != p_replace) {
+            if (json_value_o::kind_e::boolean_value != p_replace->kind) {
+                add_error(list_errors, "provider catalog replace field must be boolean");
+                return false;
+            }
+            o_entry.is_replace = p_replace->boolean_data;
+        }
+        const json_value_o* p_secret_bearing = json_object_get(o_provider, "secret_bearing");
+        if (nullptr != p_secret_bearing) {
+            if (json_value_o::kind_e::boolean_value != p_secret_bearing->kind) {
+                add_error(list_errors, "provider catalog secret_bearing field must be boolean");
+                return false;
+            }
+            o_entry.is_secret_bearing = p_secret_bearing->boolean_data;
+        }
         const json_value_o* p_proprietary = json_object_get(o_provider, "proprietary");
         if (nullptr != p_proprietary) {
             if (json_value_o::kind_e::boolean_value != p_proprietary->kind) {

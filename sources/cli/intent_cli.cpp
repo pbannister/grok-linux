@@ -2,6 +2,8 @@
 
 #include "apply/intent_apply.h"
 #include "apply/intent_report.h"
+#include "apply/intent_secrets.h"
+#include "check/constraint_check.h"
 #include "check/intent_check.h"
 #include "core/intent_manifest.h"
 #include "core/intent_result.h"
@@ -16,6 +18,7 @@
 
 #include <iostream>
 #include <string>
+#include <unistd.h>
 
 namespace intent {
 
@@ -28,7 +31,8 @@ const char* const A_USAGE = "Usage: intent <command> [options]\n"
                             "  validate    Validate an intent manifest.\n"
                             "  plan        Resolve providers into a plan.\n"
                             "  check       Run acceptance probes against the manifest.\n"
-                            "  apply       Apply a plan (dry-run in this milestone).\n"
+                            "  apply       Apply a plan or preview it with --dry-run.\n"
+                            "  secrets     Manage the plaintext secrets file.\n"
                             "\n"
                             "Options:\n"
                             "  --help, -h       Show this help.\n"
@@ -44,38 +48,63 @@ const char* const A_DISCOVER_USAGE =
     "  --output FILE     Write the sanitized proposal to FILE.\n"
     "  --help, -h        Show this help.\n";
 
-const char* const A_VALIDATE_USAGE = "Usage: intent validate [--manifest FILE] [--json]\n"
-                                     "\n"
-                                     "Options:\n"
-                                     "  --manifest FILE   Manifest path (default: "
-                                     "${XDG_CONFIG_HOME:-$HOME/.config}/intent/intent.json).\n"
-                                     "  --json            Emit intent-validate/v1 JSON.\n"
-                                     "  --help, -h        Show this help.\n";
+const char* const A_VALIDATE_USAGE =
+    "Usage: intent validate [--manifest FILE] [--provider-catalog FILE] [--json]\n"
+    "\n"
+    "Options:\n"
+    "  --manifest FILE        Manifest path.\n"
+    "  --provider-catalog FILE  Validate against a provider catalog override.\n"
+    "  --json                 Emit intent-validate/v1 JSON.\n"
+    "  --help, -h             Show this help.\n";
 
 const char* const A_PLAN_USAGE =
-    "Usage: intent plan [--manifest FILE] [--distro auto|ubuntu|fedora] [--json]\n"
+    "Usage: intent plan [--manifest FILE] [--distro auto|ubuntu|fedora] [--root PATH]\n"
+    "                   [--provider-catalog FILE] [--today DATE] [--json]\n"
+    "\n"
+    "Options:\n"
+    "  --manifest FILE          Manifest path.\n"
+    "  --distro NAME            Target distribution (default: auto).\n"
+    "  --root PATH              Host root for hardware and constraint checks.\n"
+    "  --provider-catalog FILE  Provider catalog override.\n"
+    "  --today DATE             ISO date override.\n"
+    "  --json                   Emit intent-plan/v1 JSON.\n";
+
+const char* const A_CHECK_USAGE =
+    "Usage: intent check [--manifest FILE] [--root PATH] [--today DATE] [--json]\n"
     "\n"
     "Options:\n"
     "  --manifest FILE   Manifest path.\n"
-    "  --distro NAME     Target distribution (default: auto).\n"
-    "  --json            Emit intent-plan/v1 JSON.\n";
+    "  --root PATH       Host root for probes.\n"
+    "  --today DATE      ISO date override for timestamps and expiry.\n"
+    "  --json            Emit intent-check/v1 JSON.\n";
 
-const char* const A_CHECK_USAGE = "Usage: intent check [--manifest FILE] [--today DATE] [--json]\n"
-                                  "\n"
-                                  "Options:\n"
-                                  "  --manifest FILE   Manifest path.\n"
-                                  "  --today DATE      ISO date override for timestamps.\n"
-                                  "  --json            Emit intent-check/v1 JSON.\n";
+const char* const A_APPLY_USAGE =
+    "Usage: intent apply [--manifest FILE] [--distro auto|ubuntu|fedora] [--root PATH]\n"
+    "                    [--provider-catalog FILE] [--today DATE] [--dry-run] [--yes]\n"
+    "                    [--secrets-file PATH] [--report FILE] [--resume REPORT] [--json]\n"
+    "\n"
+    "Options:\n"
+    "  --manifest FILE          Manifest path.\n"
+    "  --distro NAME            Target distribution (default: auto).\n"
+    "  --root PATH              Host root for preflight and actions.\n"
+    "  --provider-catalog FILE  Provider catalog override.\n"
+    "  --today DATE             ISO date override.\n"
+    "  --dry-run                Print the plan and change nothing.\n"
+    "  --yes                    Confirm unattended apply.\n"
+    "  --secrets-file PATH      Plaintext secrets file.\n"
+    "  --report FILE            Write intent-report/v1 to FILE.\n"
+    "  --resume REPORT          Resume from a previous apply report.\n"
+    "  --json                   Emit intent-report/v1 JSON.\n";
 
-const char* const A_APPLY_USAGE = "Usage: intent apply [--manifest FILE] [--distro "
-                                  "auto|ubuntu|fedora] [--today DATE] --dry-run [--json]\n"
-                                  "\n"
-                                  "Options:\n"
-                                  "  --manifest FILE   Manifest path.\n"
-                                  "  --distro NAME     Target distribution (default: auto).\n"
-                                  "  --today DATE      ISO date override.\n"
-                                  "  --dry-run         Print the plan and change nothing.\n"
-                                  "  --json            Emit intent-report/v1 JSON.\n";
+const char* const A_SECRETS_USAGE =
+    "Usage: intent secrets template|check|set [options]\n"
+    "\n"
+    "Options:\n"
+    "  --manifest FILE          Manifest path.\n"
+    "  --secrets-file PATH      Secrets file path.\n"
+    "  --output FILE            Template output path.\n"
+    "  --allow-insecure-permissions  Allow media without Unix permissions.\n"
+    "  --json                   Emit intent-secrets-report/v1 JSON.\n";
 
 std::string proposal_to_text(const json_value_o& o_proposal) {
     std::string s_output = "discovery proposal\n";
@@ -270,16 +299,70 @@ void print_manifest_errors(const intent_validate_result_o& o_result) {
     }
 }
 
+int parse_today(const std::string& s_today, std::string& s_error) {
+    if (s_today.empty()) {
+        return 0;
+    }
+    if (!clock_utc_is_valid_date(s_today)) {
+        s_error = "--today must be an ISO date: " + s_today;
+        return 2;
+    }
+    return 0;
+}
+
+bool preflight_constraints_and_secrets(const intent_manifest_o& o_manifest,
+                                       const std::string& s_today, const std::string& s_host_root,
+                                       const std::string& s_secrets_file,
+                                       bool is_allow_insecure_secrets, bool is_check_secrets,
+                                       std::string& s_error) {
+    const constraint_eval_o o_constraints =
+        constraint_check_evaluate(o_manifest, s_today, s_host_root);
+    if (!o_constraints.is_ok) {
+        for (const constraint_result_o& o_result : o_constraints.list_results) {
+            if ("FAIL" == o_result.s_status) {
+                s_error = o_result.s_evidence;
+                return false;
+            }
+        }
+        s_error = "required constraint check failed";
+        return false;
+    }
+    if (!is_check_secrets) {
+        return true;
+    }
+    bool has_required = false;
+    for (const intent_secret_o& o_secret : o_manifest.list_secrets) {
+        if (o_secret.is_required) {
+            has_required = true;
+            break;
+        }
+    }
+    if (has_required || !s_secrets_file.empty()) {
+        if (s_secrets_file.empty()) {
+            s_error = "required secrets file not provided";
+            return false;
+        }
+        const intent_secrets_result_o o_secrets =
+            intent_secrets_check_file(s_secrets_file, o_manifest, is_allow_insecure_secrets);
+        if (!o_secrets.is_valid) {
+            s_error = "secrets check failed";
+            return false;
+        }
+    }
+    return true;
+}
+
 int run_plan(int i_argument_count, char** p_arguments) {
     std::string s_manifest_path = intent_manifest_default_path();
     std::string s_distro = "auto";
+    std::string s_today;
     std::string s_host_root = "/";
     std::string s_provider_catalog_path;
     bool is_json = false;
     for (int i_index = 2; i_index < i_argument_count; ++i_index) {
         const std::string s_argument = p_arguments[i_index];
         if ("--manifest" == s_argument || "--distro" == s_argument || "--root" == s_argument ||
-            "--provider-catalog" == s_argument) {
+            "--provider-catalog" == s_argument || "--today" == s_argument) {
             if (i_argument_count <= i_index + 1) {
                 std::cerr << "intent: " << s_argument << " requires a value\n";
                 return 2;
@@ -291,6 +374,8 @@ int run_plan(int i_argument_count, char** p_arguments) {
                 s_distro = p_arguments[i_index];
             } else if ("--root" == s_argument) {
                 s_host_root = p_arguments[i_index];
+            } else if ("--today" == s_argument) {
+                s_today = p_arguments[i_index];
             } else {
                 s_provider_catalog_path = p_arguments[i_index];
             }
@@ -307,9 +392,13 @@ int run_plan(int i_argument_count, char** p_arguments) {
         std::cerr << "intent: unsupported plan option: " << s_argument << "\n";
         return 2;
     }
+    std::string s_error;
+    if (0 != parse_today(s_today, s_error)) {
+        std::cerr << "intent: " << s_error << "\n";
+        return 2;
+    }
     std::string s_provider_catalog_id;
     if (!s_provider_catalog_path.empty()) {
-        std::string s_error;
         if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
             std::cerr << "intent: provider catalog: " << s_error << "\n";
             return 2;
@@ -320,6 +409,11 @@ int run_plan(int i_argument_count, char** p_arguments) {
     if (!o_valid.is_ok) {
         print_manifest_errors(o_valid);
         return 2;
+    }
+    if (!preflight_constraints_and_secrets(o_valid.manifest, s_today, s_host_root, "", false, false,
+                                           s_error)) {
+        std::cerr << "intent: preflight failed: " << s_error << "\n";
+        return 1;
     }
     if ("auto" == s_distro) {
         s_distro = intent_plan_detect_distro(s_host_root);
@@ -350,24 +444,14 @@ int run_plan(int i_argument_count, char** p_arguments) {
     return o_plan.has_gaps ? 3 : 0;
 }
 
-int parse_today(const std::string& s_today, std::string& s_error) {
-    if (s_today.empty()) {
-        return 0;
-    }
-    if (!clock_utc_is_valid_date(s_today)) {
-        s_error = "--today must be an ISO date: " + s_today;
-        return 2;
-    }
-    return 0;
-}
-
 int run_check(int i_argument_count, char** p_arguments) {
     std::string s_manifest_path = intent_manifest_default_path();
     std::string s_today;
+    std::string s_host_root = "/";
     bool is_json = false;
     for (int i_index = 2; i_index < i_argument_count; ++i_index) {
         const std::string s_argument = p_arguments[i_index];
-        if ("--manifest" == s_argument || "--today" == s_argument) {
+        if ("--manifest" == s_argument || "--today" == s_argument || "--root" == s_argument) {
             if (i_argument_count <= i_index + 1) {
                 std::cerr << "intent: " << s_argument << " requires a value\n";
                 return 2;
@@ -375,6 +459,8 @@ int run_check(int i_argument_count, char** p_arguments) {
             ++i_index;
             if ("--manifest" == s_argument) {
                 s_manifest_path = p_arguments[i_index];
+            } else if ("--root" == s_argument) {
+                s_host_root = p_arguments[i_index];
             } else {
                 s_today = p_arguments[i_index];
             }
@@ -402,7 +488,7 @@ int run_check(int i_argument_count, char** p_arguments) {
         return 2;
     }
     const intent_check_result_o o_check =
-        intent_check_run(o_valid.manifest, o_valid.s_checksum_sha256, s_today);
+        intent_check_run(o_valid.manifest, o_valid.s_checksum_sha256, s_today, s_host_root);
     if (is_json) {
         std::cout << json_write_compact(o_check.report) << "\n";
     } else {
@@ -417,12 +503,19 @@ int run_apply(int i_argument_count, char** p_arguments) {
     std::string s_today;
     std::string s_host_root = "/";
     std::string s_provider_catalog_path;
+    std::string s_secrets_file;
+    std::string s_report_path;
+    std::string s_resume_report;
     bool is_dry_run = false;
+    bool is_yes = false;
+    bool is_allow_insecure_secrets = false;
     bool is_json = false;
     for (int i_index = 2; i_index < i_argument_count; ++i_index) {
         const std::string s_argument = p_arguments[i_index];
         if ("--manifest" == s_argument || "--distro" == s_argument || "--today" == s_argument ||
-            "--root" == s_argument || "--provider-catalog" == s_argument) {
+            "--root" == s_argument || "--provider-catalog" == s_argument ||
+            "--secrets-file" == s_argument || "--report" == s_argument ||
+            "--resume" == s_argument) {
             if (i_argument_count <= i_index + 1) {
                 std::cerr << "intent: " << s_argument << " requires a value\n";
                 return 2;
@@ -436,13 +529,27 @@ int run_apply(int i_argument_count, char** p_arguments) {
                 s_today = p_arguments[i_index];
             } else if ("--root" == s_argument) {
                 s_host_root = p_arguments[i_index];
-            } else {
+            } else if ("--provider-catalog" == s_argument) {
                 s_provider_catalog_path = p_arguments[i_index];
+            } else if ("--secrets-file" == s_argument) {
+                s_secrets_file = p_arguments[i_index];
+            } else if ("--report" == s_argument) {
+                s_report_path = p_arguments[i_index];
+            } else {
+                s_resume_report = p_arguments[i_index];
             }
             continue;
         }
         if ("--dry-run" == s_argument) {
             is_dry_run = true;
+            continue;
+        }
+        if ("--yes" == s_argument) {
+            is_yes = true;
+            continue;
+        }
+        if ("--allow-insecure-permissions" == s_argument) {
+            is_allow_insecure_secrets = true;
             continue;
         }
         if ("--json" == s_argument) {
@@ -461,13 +568,23 @@ int run_apply(int i_argument_count, char** p_arguments) {
         std::cerr << "intent: " << s_error << "\n";
         return 2;
     }
-    if (!is_dry_run) {
-        std::cerr << "intent: mutation requires later milestones; use --dry-run\n";
-        return 2;
+    if (!is_dry_run && !is_yes && s_resume_report.empty()) {
+        if (0 != ::isatty(STDIN_FILENO)) {
+            std::cerr << "Apply actions? [y/N] ";
+            std::string s_answer;
+            if (!std::getline(std::cin, s_answer) ||
+                ("y" != s_answer && "Y" != s_answer && "yes" != s_answer && "YES" != s_answer)) {
+                std::cerr << "intent: apply cancelled\n";
+                return 2;
+            }
+            is_yes = true;
+        } else {
+            std::cerr << "intent: use --yes for unattended apply\n";
+            return 2;
+        }
     }
     std::string s_provider_catalog_id;
     if (!s_provider_catalog_path.empty()) {
-        std::string s_error;
         if (!load_provider_catalog_id(s_provider_catalog_path, s_provider_catalog_id, s_error)) {
             std::cerr << "intent: provider catalog: " << s_error << "\n";
             return 2;
@@ -492,18 +609,159 @@ int run_apply(int i_argument_count, char** p_arguments) {
         std::cerr << "intent: plan failed: " << o_plan.s_error << "\n";
         return 2;
     }
-    const intent_apply_result_o o_apply = intent_apply_dry_run(
-        o_valid.manifest, o_valid.s_checksum_sha256, o_plan.s_plan_digest, o_plan.list_actions);
-    if (!o_apply.is_ok) {
+    if (is_dry_run) {
+        if (!preflight_constraints_and_secrets(o_valid.manifest, s_today, s_host_root,
+                                               s_secrets_file, is_allow_insecure_secrets, true,
+                                               s_error)) {
+            std::cerr << "intent: preflight failed: " << s_error << "\n";
+            return 1;
+        }
+        const intent_apply_result_o o_apply = intent_apply_dry_run(
+            o_valid.manifest, o_valid.s_checksum_sha256, o_plan.s_plan_digest, o_plan.list_actions);
+        if (!o_apply.is_ok) {
+            std::cerr << "intent: apply failed: " << o_apply.s_error << "\n";
+            return 4;
+        }
+        if (is_json) {
+            std::cout << json_write_compact(intent_report_to_json(o_apply.report)) << "\n";
+        } else {
+            std::cout << "dry-run: " << o_apply.report.list_actions.size() << " action(s)\n";
+        }
+        return o_plan.has_gaps ? 3 : 0;
+    }
+    intent_apply_options_o o_apply_options;
+    o_apply_options.is_dry_run = false;
+    o_apply_options.is_yes = is_yes;
+    o_apply_options.is_resume = !s_resume_report.empty();
+    o_apply_options.is_allow_insecure_secrets = is_allow_insecure_secrets;
+    o_apply_options.s_host_root = s_host_root;
+    o_apply_options.s_report_path = s_report_path;
+    o_apply_options.s_resume_report = s_resume_report;
+    o_apply_options.s_today = s_today;
+    o_apply_options.s_secrets_file = s_secrets_file;
+    const intent_apply_result_o o_apply =
+        intent_apply_run(o_valid.manifest, o_valid.s_checksum_sha256, o_plan.s_plan_digest,
+                         o_plan.list_actions, o_apply_options);
+    if (4 == o_apply.i_exit_code && !o_apply.s_report_path.empty()) {
+        std::cerr << "intent: report: " << o_apply.s_report_path << "\n";
+    }
+    if (!o_apply.s_error.empty()) {
         std::cerr << "intent: apply failed: " << o_apply.s_error << "\n";
-        return 2;
     }
     if (is_json) {
         std::cout << json_write_compact(intent_report_to_json(o_apply.report)) << "\n";
-    } else {
-        std::cout << "dry-run: " << o_apply.report.list_actions.size() << " action(s)\n";
+    } else if (0 == o_apply.i_exit_code) {
+        std::cout << "apply succeeded: " << o_apply.report.list_completed_action_ids.size()
+                  << " action(s)\n";
     }
-    return o_plan.has_gaps ? 3 : 0;
+    return o_apply.i_exit_code;
+}
+
+int run_secrets(int i_argument_count, char** p_arguments) {
+    if (3 > i_argument_count) {
+        std::cerr << A_SECRETS_USAGE;
+        return 2;
+    }
+    const std::string s_command = p_arguments[2];
+    std::string s_manifest_path = intent_manifest_default_path();
+    std::string s_secrets_file;
+    std::string s_output_path;
+    std::string s_id;
+    bool is_json = false;
+    bool is_allow_insecure = false;
+    for (int i_index = 3; i_index < i_argument_count; ++i_index) {
+        const std::string s_argument = p_arguments[i_index];
+        if ("--manifest" == s_argument || "--secrets-file" == s_argument ||
+            "--output" == s_argument) {
+            if (i_argument_count <= i_index + 1) {
+                std::cerr << "intent: " << s_argument << " requires a value\n";
+                return 2;
+            }
+            ++i_index;
+            if ("--manifest" == s_argument) {
+                s_manifest_path = p_arguments[i_index];
+            } else if ("--secrets-file" == s_argument) {
+                s_secrets_file = p_arguments[i_index];
+            } else {
+                s_output_path = p_arguments[i_index];
+            }
+            continue;
+        }
+        if ("--json" == s_argument) {
+            is_json = true;
+            continue;
+        }
+        if ("--allow-insecure-permissions" == s_argument) {
+            is_allow_insecure = true;
+            continue;
+        }
+        if ("--help" == s_argument || "-h" == s_argument) {
+            std::cout << A_SECRETS_USAGE;
+            return 0;
+        }
+        if ("set" == s_command && s_id.empty() && '-' != s_argument.front()) {
+            s_id = s_argument;
+            continue;
+        }
+        std::cerr << "intent: unsupported secrets option: " << s_argument << "\n";
+        return 2;
+    }
+    if (s_secrets_file.empty()) {
+        s_secrets_file = intent_secrets_default_path();
+    }
+    intent_secrets_result_o o_result;
+    if ("template" == s_command) {
+        const intent_validate_result_o o_valid = intent_validate_file(s_manifest_path);
+        if (!o_valid.is_ok) {
+            print_manifest_errors(o_valid);
+            return 2;
+        }
+        if (s_output_path.empty()) {
+            s_output_path = s_secrets_file;
+        }
+        o_result = intent_secrets_template(o_valid.manifest, s_output_path);
+    } else if ("check" == s_command) {
+        const intent_validate_result_o o_valid = intent_validate_file(s_manifest_path);
+        if (!o_valid.is_ok) {
+            print_manifest_errors(o_valid);
+            return 2;
+        }
+        o_result = intent_secrets_check_file(s_secrets_file, o_valid.manifest, is_allow_insecure);
+    } else if ("set" == s_command) {
+        if (s_id.empty()) {
+            std::cerr << "intent: secrets set requires an ID\n";
+            return 2;
+        }
+        if (0 != ::isatty(STDIN_FILENO)) {
+            std::cerr << "intent: secrets set requires redirected stdin\n";
+            return 2;
+        }
+        std::string s_value;
+        if (!std::getline(std::cin, s_value)) {
+            std::cerr << "intent: cannot read secret value from stdin\n";
+            return 2;
+        }
+        if (!s_value.empty() && '\r' == s_value.back()) {
+            s_value.pop_back();
+        }
+        o_result = intent_secrets_set(s_secrets_file, s_id, s_value);
+    } else {
+        std::cerr << "intent: unsupported secrets command: " << s_command << "\n";
+        return 2;
+    }
+    if (is_json) {
+        std::cout << json_write_compact(o_result.report) << "\n";
+    } else if (o_result.is_valid) {
+        std::cout << "secrets " << s_command << ": valid\n";
+    } else {
+        for (const std::string& s_error : o_result.list_errors) {
+            std::cerr << "intent: secrets: " << s_error << "\n";
+        }
+        for (const std::string& s_missing : o_result.list_missing_required) {
+            std::cerr << "intent: secrets missing required id: " << s_missing << "\n";
+        }
+    }
+    return o_result.is_valid ? 0 : 1;
 }
 
 } // namespace
@@ -536,6 +794,9 @@ int intent_cli_run(int i_argument_count, char** p_arguments) {
     }
     if ("apply" == s_argument) {
         return run_apply(i_argument_count, p_arguments);
+    }
+    if ("secrets" == s_argument) {
+        return run_secrets(i_argument_count, p_arguments);
     }
     std::cerr << "intent: unsupported command or option: " << s_argument << "\n";
     std::cerr << A_USAGE;

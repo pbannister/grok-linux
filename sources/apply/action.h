@@ -16,6 +16,12 @@ struct action_o {
     std::string s_target;
     std::string s_provider;
     std::string s_reason;
+    std::string s_scope;
+    std::string s_content;
+    unsigned int u_mode = 0644;
+    std::string s_allowed_root;
+    bool is_replace = false;
+    bool is_secret_bearing = false;
     bool is_already_satisfied = false;
     std::vector<json_value_o> list_checks;
 };

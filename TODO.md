@@ -24,7 +24,7 @@ Requirements: `prompts/features/04-intent-configuration-tool.md`.
 * [x] M1.5 — Manifest-to-check vertical slice: narrow `intent plan --json`, typed `intent check`, and `intent apply --dry-run` on Ubuntu and Fedora fixtures.
 * [x] M2 — Read-only discovery: host/package/desktop/service/hardware probes, rule catalog and fired-rule provenance, sanitized evidence/confidence/residue output, privacy tests, live-state current-host check.
 * [x] M3 — Provider catalog and planner: embedded and override catalog validation, apt and dnf adapters, stable action IDs, `intent plan --json` with `intent-plan/v1`, hardware requirement checks, fixture tests.
-* [ ] M4 — Apply and check MVP: typed actions, confirmation, dry-run, lock, `intent-report/v1` and resume validation, default and explicit report paths, `intent check` probes with expiry/clock checks, protected secret-bearing file output, disposable VM/container tests.
+* [x] M4 — Apply and check MVP: typed actions, confirmation, dry-run, lock, `intent-report/v1` and resume validation, default and explicit report paths, `intent check` probes with expiry/clock checks, protected secret-bearing file output, disposable VM/container tests.
 * [ ] M5 — Approval, export, and backup workflow: canonical manifest, export/import checksum, `intent-bundle/v1` offline bundle format and template trust, plaintext secrets file template/check/set and permission/redaction tests, `intent diff`; detached signatures deferred beyond v0.
 * [ ] M6 — Minimal-dependency bootstrap: static release binary verification, USB bootstrap, `scripts/program-install.sh`, `--root` experiment.
 * [ ] M7 — Distribution breadth: Arch and openSUSE adapters, optional Flatpak/Nix/chezmoi backends, distro fixture sweep.
@@ -58,3 +58,4 @@ See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent q
 * [x] Implement M1.5 manifest-to-check vertical slice with plan, check, and dry-run apply (2026-12-23).
 * [x] Implement M2 read-only discovery with probes, rule catalog, sanitized proposals, residue separation, and fixture/live-state tests (2026-12-23).
 * [x] Implement M3 provider catalog overrides, native-first plan resolution, hardware checks, and planner fixture tests (2026-12-23).
+* [x] Implement M4 typed probes, constraint expiry checks, apply reports/locks/resume, and plaintext secrets commands (2026-12-23).

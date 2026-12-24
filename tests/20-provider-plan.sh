@@ -39,6 +39,7 @@ for tool_name in dpkg-query rpm; do
 done
 printf '%s\n' 'MemTotal:       16384 kB' > "$DIRECTORY_ROOT/proc/meminfo"
 printf '%s\n' 'ID=ubuntu' > "$DIRECTORY_ROOT/etc/os-release"
+printf '%s\n' 'cryptroot /dev/test none luks' > "$DIRECTORY_ROOT/etc/crypttab"
 
 python3 - "$FILE_FIXTURE" "$FILE_CATALOG" "$DIRECTORY_TEST" <<'PY'
 import copy
@@ -139,7 +140,7 @@ write("pinned-v2.json", pinned_v2)
 PY
 
 run_plan_json() {
-    PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" plan --root "$DIRECTORY_ROOT" "$@"
+    PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" plan --root "$DIRECTORY_ROOT" --today 2026-12-23 "$@"
 }
 
 if ! output_base=$(run_plan_json --manifest "$FILE_FIXTURE" --distro ubuntu --json); then

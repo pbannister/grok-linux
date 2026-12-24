@@ -6,3 +6,4 @@
 - `04-intent-configuration-vertical-slice.md` — Implement M1.5 manifest-to-check vertical slice.
 - `05-intent-configuration-read-only-discovery.md` — Implement M2 read-only discovery.
 - `06-intent-configuration-provider-planner.md` — Implement M3 provider catalog and planner.
+- `07-intent-configuration-apply-check-mvp.md` — Implement M4 apply and check MVP.
