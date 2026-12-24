@@ -14,3 +14,4 @@
 - `12-host-backup-restore-gate.md` — Run the host backup and restore gate (awaiting ratification).
 - `13-host-cleanup.md` — Execute the reviewed low-risk host cleanup.
 - `14-intent-confidence-review.md` — Record the owner review of intent confidence ratings.
+- `15-rebuild-target-policy.md` — Record the rebuild target and packaging policy.

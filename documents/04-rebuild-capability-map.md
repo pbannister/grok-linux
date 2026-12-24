@@ -152,6 +152,17 @@ Acceptance: open an existing CAD project, produce an STL, slice and print a test
 - Arch: newest packages for CAD/AI/desktop; requires more maintenance discipline; good for a deliberate rebuild with current GPU support.
 - NixOS: strongest reproducibility and rollback; steeper learning curve; good if the host's Nix curiosity is to become a real workflow; weaker for proprietary/snap-only apps unless using Flatpak/containers.
 
+## Chosen Target and Policy
+
+Owner decision on 2026-12-24:
+
+- Target distribution: Ubuntu 26.04 LTS is the baseline target; revisit only if the NixOS/Home Manager VM or Bluefin/bootc VM experiments show a better fit.
+- Desktop applications: use native distribution packages first, Flatpak only for version gaps or missing apps, and AppImages only for integration projects; do not install snapd on the rebuilt host.
+- Containers and VMs: use Docker CE for OCI containers, Incus for system containers and VMs, and libvirt/KVM only for the Windows guest; avoid running duplicate OCI runtimes.
+- User toolchains: use `uv` for Python tools and projects, and `mise` for per-project Node versions; replace NVM and global pipx installs.
+- System protection: use LUKS2 full-disk encryption and btrfs or LVM snapshots per `documents/12-backup-encryption-plan.md`; snapshots complement, not replace, external `restic` backups.
+- Nix remains an experiment only and is not adopted as the system package manager.
+
 ## Acceptance Checklist for an Equivalent Installation
 
 - Boots encrypted with working suspend/resume and firmware update path.
