@@ -32,6 +32,15 @@ Requirements: `prompts/features/04-intent-configuration-tool.md`.
 
 ## Improvements
 
+Proposed order and [acceptance checks](documents/11-intent-v0-freeze-and-support.md#proposed-improvements):
+
+* [ ] Reject dry-run reports and reports with missing or unknown modes before `apply --resume` skips any actions.
+* [ ] Verify that `apply --dry-run` runs no package or service changes by enabling command logging in `tests/31-apply-check.sh`.
+* [ ] Save apply progress before the first change and after each action so interrupted runs can resume from disk.
+* [ ] Implement `mime-default` and `gnome-extension-enabled` checks with fixtures for matching, mismatched, and unavailable desktop state.
+
+### Completed improvements
+
 * [x] Make `json_value_o` copy nested arrays and objects by value instead of sharing mutable pointers.
 * [x] Validate an optional manifest `provider_catalog` pin against the embedded provider catalog.
 * [x] Make `linux-engram check` honor the `required` flag for exit status and overall report status.
