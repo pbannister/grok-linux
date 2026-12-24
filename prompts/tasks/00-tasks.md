@@ -16,3 +16,4 @@
 - `14-intent-confidence-review.md` — Record the owner review of intent confidence ratings.
 - `15-rebuild-target-policy.md` — Record the rebuild target and packaging policy.
 - `16-adjacent-intent-experiments.md` — Run electronics and local-AI adjacent-intent experiments.
+- `17-configuration-experiments.md` — Run NixOS/Home Manager and Bluefin DX configuration experiments.

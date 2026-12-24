@@ -171,6 +171,41 @@ Intent is not "set and forget" (RFC 9315 calls the failure mode "intent drift").
    - Run weekly (or at each update) and compare against the intent ledger; classify findings as residue, regression, or new intent.
    - This directly implements the "assurance" half of intent-based management on one host.
 
+## Configuration Experiment Results
+
+Headless smoke experiments ran on 2026-12-24 with a shared 29-check acceptance script.
+The owner limited the scope to headless smoke checks because the host had limited free memory; full GNOME desktop and hardware checks remain unverified.
+
+| Environment | PASS | WARN | FAIL | UNKNOWN | Notes |
+|---|---:|---:|---:|---:|---|
+| Ubuntu host baseline | 24 | 1 | 1 | 3 | Missing root encryption; one CAD or slicer command not on PATH |
+| NixOS 25.11 plus Home Manager VM | 6 | 0 | 21 | 2 | Minimal declarative profile; generation rollback passed |
+| Bluefin DX container | 12 | 3 | 8 | 6 | Container lacks user Flatpaks, hardware, and booted image checks |
+
+### NixOS and Home Manager
+
+- Booted the NixOS 25.11 cloud qcow2 image under QEMU/KVM with 2 GiB RAM, cloud-init, and SSH; the VM kernel was 6.12.93 and the root filesystem was unencrypted.
+- Applied a local flake using `nixpkgs` `nixos-25.11` and Home Manager `release-25.11`; `nixos-rebuild switch --flake .#experiment` installed GRUB on `/dev/vda` and activated the configuration.
+- Home Manager activated the `experiment` user profile and installed `hello`; the system profile also provided `git`.
+- Created generation 3 by adding `cowsay`, then ran `nixos-rebuild switch --flake .#experiment --rollback`; the system profile returned to generation 2, `/run/current-system` changed to generation 2, `cowsay` disappeared, and `hello` remained.
+- Rolling back to the vendor cloud-image generation 1 failed because that generation's GRUB config targets `/dev/sda` rather than the experiment disk `/dev/vda`; rollback between custom flake generations succeeded.
+- Acceptance smoke result: `pass=6 warn=0 fail=21 unknown=2`; only OS, kernel, environment, package manager, rollback, and git passed because the smoke profile did not provision desktop, hardware, CAD, gaming, AI, or container packages.
+
+### Bluefin DX and bootc
+
+- Pulled `ghcr.io/ublue-os/bluefin-dx:stable` (Bluefin version 45.20261222) and ran the shared acceptance script in a non-privileged container; the container used the host kernel 7.0.0-56-generic.
+- Image tooling included `bootc` 1.17.1, `ostree`, `rpm-ostree`, Podman 6.2.1, Docker, Flatpak, VS Code, Git, Python 3, GCC/G++, and 2,228 RPM packages.
+- Acceptance smoke result: `pass=12 warn=3 fail=8 unknown=6`; passes included OS, bootc package management, image-based rollback tooling, GNOME Shell, PipeWire, Bluetooth and Wi-Fi tools, Git, editors, OCI containers, and system VM tooling.
+- Warnings: container environment limits boot and hardware checks; GTK4 development files were missing beside GCC/G++; `uv` was not found beside Python 3.
+- Failures: Node, Go, Zig, Jupyter, `llama-server`, FreeCAD, OrcaSlicer, Steam, and notes tools were not present in the base image; desktop apps commonly come from Flatpak or user tools in a full session.
+- Limitations: this was not a booted bootc VM, so update, rollback, GNOME session, AMD GPU, Wi-Fi, suspend, printer, Steam, CAD, and local-AI checks remain unverified.
+
+### Recommendation
+
+- Keep Ubuntu 26.04 LTS as the rebuild baseline; neither headless experiment produced enough hardware or desktop evidence to displace it.
+- Reuse the NixOS flake and generation approach if declarative rollback becomes a priority; test the full GNOME and hardware acceptance checklist on a spare host or high-memory VM before adopting it.
+- Reuse Bluefin DX only after a full bootc VM or spare-hardware trial covers Flatpak apps, Podman/Incus, AMD graphics, networking, printing, CAD, gaming, and local AI.
+
 ## Fit Summary for This Host
 
 | Approach | Fit for current host | Main cost | Main risk |
