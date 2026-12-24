@@ -9,7 +9,7 @@ Some installed components are unneeded, some capabilities are missing, and some 
 ## Status
 
 Initial inventory and intent analysis complete (verified 2026-12-23).
-The project has eleven documents:
+The project has twelve documents:
 
 - [`documents/01-host-configuration-inventory.md`](documents/01-host-configuration-inventory.md) — observed hardware, OS, packages, services, and application inventory.
 - [`documents/02-deducing-intent.md`](documents/02-deducing-intent.md) — inferred intents, confidence, and what the host is not.
@@ -22,6 +22,7 @@ The project has eleven documents:
 - [`documents/09-open-questions.md`](documents/09-open-questions.md) — consolidated tool and host intent questions, including taxonomy, attestation, and compatibility defaults.
 - [`documents/10-secret-preservation-plan.md`](documents/10-secret-preservation-plan.md) — plaintext secrets file plan outside Git, including permissions, privilege, transport, and restore.
 - [`documents/11-intent-v0-freeze-and-support.md`](documents/11-intent-v0-freeze-and-support.md) — frozen `intent/v0` schemas, migration notes, support matrix, drift timer, and known limitations.
+- [`documents/12-backup-encryption-plan.md`](documents/12-backup-encryption-plan.md) — first rebuild gate plan for encrypted external restic backup, restore drill, disk encryption, and snapshot strategy.
 
 ## Project Structure
 

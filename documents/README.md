@@ -25,5 +25,6 @@ Do not rename or duplicate one without an explicit task.
 - `09-open-questions.md` — consolidated tool and host intent open questions, including taxonomy, attestation, and compatibility defaults.
 - `10-secret-preservation-plan.md` — plaintext secrets file format, permissions, privilege, transport, and restore plan outside Git.
 - `11-intent-v0-freeze-and-support.md` — frozen `intent/v0` schemas, migration notes, support matrix, drift timer, and known limitations.
+- `12-backup-encryption-plan.md` — first rebuild gate plan for encrypted external restic backup, restore drill, disk encryption, and snapshot strategy.
 
 When you add a document, add it here.

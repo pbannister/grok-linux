@@ -18,8 +18,9 @@ better.
 
 <ul>
   <li>Initial host inventory and intent analysis complete (verified 2026-12-23).</li>
-  <li>Ten documents describe the host, deduced intent, component fit, a distribution-portable rebuild map, adjacent intents, intent-based configuration practices, a standalone tool design, a C++ implementation plan, open questions, and secret preservation.</li>
-  <li>Next: owner review of the intent model, target distribution choice, backup/encryption, and cleanup.</li>
+  <li>Twelve documents describe the host, deduced intent, component fit, a distribution-portable rebuild map, adjacent intents, intent-based configuration practices, the standalone tool design, its C++ implementation, open questions, secret preservation, the v0 freeze, and the backup and encryption plan.</li>
+  <li>The standalone intent configuration tool is implemented through M8 with all repository tests passing.</li>
+  <li>Next: owner ratification and execution of the encrypted backup and restore gate, owner review of the intent model, target distribution choice, and cleanup.</li>
 </ul>
 
 <h2>Documents</h2>
@@ -35,6 +36,8 @@ better.
   <li><a href="documents-08-cpp-implementation-plan.html">C++ implementation plan</a></li>
   <li><a href="documents-09-open-questions.html">Open questions</a></li>
   <li><a href="documents-10-secret-preservation-plan.html">Secret preservation plan</a></li>
+  <li><a href="documents-11-intent-v0-freeze-and-support.html">Intent v0 freeze and support</a></li>
+  <li><a href="documents-12-backup-encryption-plan.html">Backup, encryption, and restore plan</a></li>
 </ul>
 
 <h2>Live state</h2>
