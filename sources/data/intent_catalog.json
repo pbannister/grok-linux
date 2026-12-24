@@ -1,0 +1,17 @@
+{
+    "schema": "intent-catalog/v1",
+    "namespace": "intent-catalog",
+    "version": "v1",
+    "intents": [
+        {
+            "id": "development-workstation",
+            "aliases": ["INTENT-01"],
+            "abilities": ["build-c-cpp", "edit-code"]
+        },
+        {
+            "id": "cad-manufacturing",
+            "aliases": ["INTENT-04"],
+            "abilities": ["parametric-cad", "slicing"]
+        }
+    ]
+}

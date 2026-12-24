@@ -1,0 +1,93 @@
+{
+    "schema": "intent/v0",
+    "catalog": "intent-catalog/v1",
+    "rule_catalog": "intent-rules/v1",
+    "host": "personal-laptop",
+    "approved_on": "2026-12-23",
+    "intents": [
+        {
+            "id": "development-workstation",
+            "aliases": ["INTENT-01"],
+            "title": "Personal development workstation",
+            "required": true,
+            "abilities": [
+                {
+                    "id": "build-c-cpp",
+                    "checks": [
+                        {"type": "binary-present", "name": "cc"},
+                        {"type": "binary-present", "name": "cmake"},
+                        {"type": "binary-present", "name": "gtk4-demo"}
+                    ]
+                },
+                {
+                    "id": "edit-code",
+                    "checks": [
+                        {"type": "binary-present", "name": "code"},
+                        {"type": "binary-present", "name": "nvim"}
+                    ]
+                }
+            ],
+            "preferences": {
+                "editors": ["vscode", "neovim"],
+                "forbid": ["snap-only"]
+            }
+        },
+        {
+            "id": "cad-manufacturing",
+            "aliases": ["INTENT-04"],
+            "title": "3D CAD and additive manufacturing",
+            "required": true,
+            "abilities": [
+                {
+                    "id": "parametric-cad",
+                    "provider_hints": ["freecad"],
+                    "checks": [
+                        {"type": "binary-present", "name": "freecad"}
+                    ]
+                },
+                {
+                    "id": "slicing",
+                    "provider_hints": ["orcaslicer"],
+                    "checks": [
+                        {"type": "binary-present", "name": "orcaslicer"}
+                    ]
+                }
+            ]
+        }
+    ],
+    "constraints": {
+        "package_policy": "distro-native-first",
+        "encryption": "required",
+        "backup": "required"
+    },
+    "checks": [
+        {"id": "root-encryption", "type": "block-device-encrypted", "constraint": "encryption"}
+    ],
+    "attestations": [
+        {
+            "id": "backup-drill-2026-12",
+            "constraint": "backup",
+            "subject": "encrypted backup and restore drill",
+            "owner": "personal-laptop-owner",
+            "date": "2026-12-23",
+            "expires": "2027-03-23",
+            "evidence": "restore-drill-2026-12-23"
+        }
+    ],
+    "secrets": [
+        {
+            "id": "github_token",
+            "purpose": "GitHub CLI and repository access",
+            "required": true
+        }
+    ],
+    "data": {
+        "backups": [
+            {
+                "id": "projects",
+                "tool": "restic",
+                "target": "external-or-remote"
+            }
+        ]
+    }
+}
