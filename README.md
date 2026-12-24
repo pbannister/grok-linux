@@ -11,7 +11,7 @@ Some installed components are unneeded, some capabilities are missing, and some 
 Initial inventory and intent analysis are complete (verified 2026-12-23).
 The encrypted external `restic` backup and restore drill, reviewed low-risk cleanup, owner intent review, Ubuntu 26.04 LTS target policy, and adjacent-intent and headless configuration experiments are recorded (2026-12-24).
 The standalone intent configuration tool is implemented through M8 with all repository tests passing.
-The project has fifteen documents:
+The project has sixteen documents:
 
 - [`documents/01-host-configuration-inventory.md`](documents/01-host-configuration-inventory.md) — observed hardware, OS, packages, services, and application inventory.
 - [`documents/02-deducing-intent.md`](documents/02-deducing-intent.md) — inferred intents, confidence, and what the host is not.
@@ -28,6 +28,7 @@ The project has fifteen documents:
 - [`documents/13-intent-tool-howto.md`](documents/13-intent-tool-howto.md) — concise general usage guide for building, running, verifying, and troubleshooting the intent tool.
 - [`documents/14-capture-howto-by-distribution.md`](documents/14-capture-howto-by-distribution.md) — concise capture guide and distribution differences for Ubuntu, Fedora, Arch, Omarchy, and openSUSE.
 - [`documents/15-apply-howto-by-distribution.md`](documents/15-apply-howto-by-distribution.md) — concise apply guide and distribution differences for Ubuntu, Fedora, Arch, Omarchy, and openSUSE.
+- [`documents/16-tool-improvement-backlog.md`](documents/16-tool-improvement-backlog.md) — prioritized follow-up tool improvements with acceptance checks.
 
 ## Project Structure
 

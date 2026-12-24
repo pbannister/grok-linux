@@ -29,5 +29,6 @@ Do not rename or duplicate one without an explicit task.
 - `13-intent-tool-howto.md` — concise general usage guide for building, running, verifying, and troubleshooting the intent tool.
 - `14-capture-howto-by-distribution.md` — concise capture guide and distribution differences for Ubuntu, Fedora, Arch, Omarchy, and openSUSE.
 - `15-apply-howto-by-distribution.md` — concise apply guide and distribution differences for Ubuntu, Fedora, Arch, Omarchy, and openSUSE.
+- `16-tool-improvement-backlog.md` — prioritized follow-up improvements and acceptance checks for the intent tool.
 
 When you add a document, add it here.

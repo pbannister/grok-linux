@@ -32,7 +32,14 @@ Requirements: `prompts/features/04-intent-configuration-tool.md`.
 
 ## Improvements
 
-Proposed order and [acceptance checks](documents/11-intent-v0-freeze-and-support.md#proposed-improvements):
+Proposed order and [acceptance checks](documents/16-tool-improvement-backlog.md):
+
+* [ ] Guard `apply` with a reviewed plan file: add `apply --plan FILE`, recompute the current plan digest, and refuse when the reviewed plan differs before mutation.
+* [ ] Complete the desktop probe set: validate desktop check fields and implement the remaining `xdg-handler` probe with fixture coverage.
+* [ ] Handle SIGINT and SIGTERM during apply so the report records interruption and the lock is released safely.
+* [ ] Run acceptance checks after apply and include a post-apply check summary in `intent-report/v1`.
+* [ ] Resolve secret IDs from the plaintext secrets file into secret-bearing file-template actions without exposing values.
+* [ ] Extend discovery package evidence beyond dpkg to pacman, rpm, and zypper fixtures for Arch/Omarchy, Fedora, and openSUSE.
 
 ### Completed improvements
 

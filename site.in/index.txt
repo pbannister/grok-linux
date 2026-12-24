@@ -18,7 +18,7 @@ better.
 
 <ul>
   <li>Initial host inventory and intent analysis complete (verified 2026-12-23).</li>
-  <li>Fifteen documents describe the host, deduced intent, component fit, a distribution-portable rebuild map, adjacent intents, intent-based configuration practices, the standalone tool design, its C++ implementation, open questions, secret preservation, the v0 freeze, the backup and encryption plan, and concise usage and per-distribution How-To guides.</li>
+  <li>Sixteen documents describe the host, deduced intent, component fit, a distribution-portable rebuild map, adjacent intents, intent-based configuration practices, the standalone tool design, its C++ implementation, open questions, secret preservation, the v0 freeze, the backup and encryption plan, concise usage and per-distribution How-To guides, and the follow-up improvement backlog.</li>
   <li>The standalone intent configuration tool is implemented through M8 with all repository tests passing.</li>
   <li>Omarchy is supported as an Arch-based <code>pacman</code> target alongside Ubuntu, Fedora, Arch, and openSUSE, including explicit and auto-detected planning (2026-12-24).</li>
   <li>Concise general, capture, and apply How-To guides cover all supported distributions, and the executable and GitHub repository are named <code>linux-engram</code> (2026-12-24).</li>
@@ -44,6 +44,7 @@ better.
   <li><a href="documents-13-intent-tool-howto.html">Intent tool How-To</a></li>
   <li><a href="documents-14-capture-howto-by-distribution.html">Capture How-To by distribution</a></li>
   <li><a href="documents-15-apply-howto-by-distribution.html">Apply How-To by distribution</a></li>
+  <li><a href="documents-16-tool-improvement-backlog.html">Tool improvement backlog</a></li>
 </ul>
 
 <h2>Live state</h2>
