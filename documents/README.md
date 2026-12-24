@@ -24,5 +24,6 @@ Do not rename or duplicate one without an explicit task.
 - `08-cpp-implementation-plan.md` — C++17 implementation plan, source layout, build and test rules, vertical slice, milestones, and test strategy.
 - `09-open-questions.md` — consolidated tool and host intent open questions, including taxonomy, attestation, and compatibility defaults.
 - `10-secret-preservation-plan.md` — plaintext secrets file format, permissions, privilege, transport, and restore plan outside Git.
+- `11-intent-v0-freeze-and-support.md` — frozen `intent/v0` schemas, migration notes, support matrix, drift timer, and known limitations.
 
 When you add a document, add it here.

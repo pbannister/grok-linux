@@ -1,0 +1,6 @@
+[Unit]
+Description=Read-only intent drift check
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/intent check --manifest %h/.config/intent/intent.json --json
