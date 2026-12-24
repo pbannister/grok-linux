@@ -66,7 +66,7 @@ std::vector<std::string> host_probe_run(const std::string& s_host_root) {
             const std::string s_line = std::string::npos == i_end
                                            ? o_meminfo.s_content.substr(i_start)
                                            : o_meminfo.s_content.substr(i_start, i_end - i_start);
-            if (0 == s_line.compare(0, 8, "MemTotal:")) {
+            if (0 == s_line.compare(0, 9, "MemTotal:")) {
                 list_evidence.push_back("memory:" + text_trim(s_line.substr(9)));
                 break;
             }
