@@ -166,6 +166,37 @@ bool validate_check(const json_value_o& o_check, const std::string& s_context,
             return false;
         }
     }
+    const auto get_nonempty_string = [&](const char* p_key) -> const json_value_o* {
+        const json_value_o* p_value = json_object_get(o_check, p_key);
+        if (nullptr == p_value || json_value_o::kind_e::string_value != p_value->kind ||
+            p_value->string_data.empty()) {
+            return nullptr;
+        }
+        return p_value;
+    };
+    if ("mime-default" == p_type->string_data || "xdg-handler" == p_type->string_data) {
+        if (nullptr == get_nonempty_string("mime")) {
+            add_error(list_errors, intent_error_kind_e::schema,
+                      s_context + " " + p_type->string_data + " requires non-empty string mime");
+            return false;
+        }
+        if (nullptr == get_nonempty_string("desktop") &&
+            nullptr == get_nonempty_string("handler")) {
+            add_error(list_errors, intent_error_kind_e::schema,
+                      s_context + " " + p_type->string_data +
+                          " requires non-empty string desktop");
+            return false;
+        }
+    }
+    if ("gnome-extension-enabled" == p_type->string_data) {
+        if (nullptr == get_nonempty_string("name") &&
+            nullptr == get_nonempty_string("uuid") &&
+            nullptr == get_nonempty_string("id")) {
+            add_error(list_errors, intent_error_kind_e::schema,
+                      s_context + " gnome-extension-enabled requires non-empty string name");
+            return false;
+        }
+    }
     return true;
 }
 

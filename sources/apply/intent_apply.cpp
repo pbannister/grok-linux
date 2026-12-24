@@ -4,9 +4,11 @@
 #include "apply/intent_lock.h"
 #include "apply/intent_secrets.h"
 #include "check/constraint_check.h"
+#include "check/intent_check.h"
 #include "util/clock.h"
 #include "util/json.h"
 
+#include <csignal>
 #include <set>
 #include <string>
 #include <vector>
@@ -14,6 +16,104 @@
 namespace intent {
 
 namespace {
+
+volatile std::sig_atomic_t g_is_interrupted = 0;
+
+void handle_apply_signal(int) {
+    g_is_interrupted = 1;
+}
+
+std::string json_string_field(const json_value_o& o_object, const std::string& s_key) {
+    const json_value_o* p_value = json_object_get(o_object, s_key);
+    if (nullptr == p_value || json_value_o::kind_e::string_value != p_value->kind) {
+        return std::string();
+    }
+    return p_value->string_data;
+}
+
+bool resolve_secret_references(const std::vector<action_o>& list_actions,
+                               const std::string& s_secrets_file,
+                               const intent_manifest_o& o_manifest, bool is_allow_insecure,
+                               std::vector<action_o>& list_resolved, std::string& s_error) {
+    bool has_reference = false;
+    for (const action_o& o_action : list_actions) {
+        if (std::string::npos == o_action.s_content.find("{{secret:")) {
+            continue;
+        }
+        if (!o_action.is_secret_bearing) {
+            s_error = "secret reference in non-secret-bearing action: " + o_action.s_id;
+            return false;
+        }
+        has_reference = true;
+    }
+    list_resolved = list_actions;
+    if (!has_reference) {
+        return true;
+    }
+    if (s_secrets_file.empty()) {
+        s_error = "secret reference requires --secrets-file";
+        return false;
+    }
+    const intent_secrets_values_o o_values =
+        intent_secrets_load_values(s_secrets_file, o_manifest, is_allow_insecure);
+    if (!o_values.is_ok) {
+        s_error = o_values.s_error;
+        return false;
+    }
+    for (action_o& o_action : list_resolved) {
+        if (std::string::npos == o_action.s_content.find("{{secret:")) {
+            continue;
+        }
+        std::string s_content = o_action.s_content;
+        size_t i_position = 0;
+        while (std::string::npos !=
+               (i_position = s_content.find("{{secret:", i_position))) {
+            const size_t i_end = s_content.find("}}", i_position + 9);
+            if (std::string::npos == i_end) {
+                s_error = "malformed secret reference in action: " + o_action.s_id;
+                return false;
+            }
+            const std::string s_id =
+                s_content.substr(i_position + 9, i_end - (i_position + 9));
+            const auto o_iter = o_values.map_values.find(s_id);
+            if (s_id.empty() || o_values.map_values.end() == o_iter ||
+                o_iter->second.empty()) {
+                s_error = "missing secret value for action " + o_action.s_id + ": " + s_id;
+                return false;
+            }
+            s_content.replace(i_position, i_end + 2 - i_position, o_iter->second);
+            i_position += o_iter->second.size();
+        }
+        o_action.s_content = s_content;
+    }
+    return true;
+}
+
+void collect_post_check_failures(const json_value_o& o_check_report,
+                                 std::vector<std::string>& list_failures) {
+    const json_value_o* p_results = json_object_get(o_check_report, "results");
+    if (nullptr != p_results && json_value_o::kind_e::array_value == p_results->kind &&
+        p_results->array_data) {
+        for (const json_value_o& o_result : p_results->array_data->items) {
+            if ("FAIL" != json_string_field(o_result, "status")) {
+                continue;
+            }
+            list_failures.push_back("ability " + json_string_field(o_result, "intent") + "/" +
+                                    json_string_field(o_result, "ability") + ": FAIL");
+        }
+    }
+    const json_value_o* p_constraints = json_object_get(o_check_report, "constraints");
+    if (nullptr != p_constraints && json_value_o::kind_e::array_value == p_constraints->kind &&
+        p_constraints->array_data) {
+        for (const json_value_o& o_constraint : p_constraints->array_data->items) {
+            if ("FAIL" != json_string_field(o_constraint, "status")) {
+                continue;
+            }
+            list_failures.push_back("constraint " + json_string_field(o_constraint, "constraint") +
+                                    ": FAIL " + json_string_field(o_constraint, "evidence"));
+        }
+    }
+}
 
 bool has_required_secrets(const intent_manifest_o& o_manifest) {
     for (const intent_secret_o& o_secret : o_manifest.list_secrets) {
@@ -194,6 +294,17 @@ intent_apply_result_o intent_apply_run(const intent_manifest_o& o_manifest,
         }
     }
 
+    std::vector<action_o> list_resolved_actions;
+    if (!resolve_secret_references(list_actions, o_options.s_secrets_file, o_manifest,
+                                   o_options.is_allow_insecure_secrets, list_resolved_actions,
+                                   o_result.s_error)) {
+        o_result.i_exit_code = 2;
+        return o_result;
+    }
+    g_is_interrupted = 0;
+    std::signal(SIGINT, handle_apply_signal);
+    std::signal(SIGTERM, handle_apply_signal);
+
     const std::string s_report_path =
         !o_options.s_report_path.empty()
             ? o_options.s_report_path
@@ -248,7 +359,12 @@ intent_apply_result_o intent_apply_run(const intent_manifest_o& o_manifest,
     }
     o_result.s_report_path = o_report_path.s_path;
 
-    for (const action_o& o_action : list_actions) {
+    for (size_t i_index = 0; i_index < list_actions.size(); ++i_index) {
+        const action_o& o_action = list_actions[i_index];
+        const action_o& o_execution_action = list_resolved_actions[i_index];
+        if (g_is_interrupted) {
+            break;
+        }
         if (set_completed.count(o_action.s_id)) {
             continue;
         }
@@ -273,7 +389,10 @@ intent_apply_result_o intent_apply_run(const intent_manifest_o& o_manifest,
         o_executor_options.is_dry_run = false;
         o_executor_options.s_host_root = o_options.s_host_root;
         const action_executor_result_o o_execution =
-            action_executor_run_with_options(o_action, o_executor_options);
+            action_executor_run_with_options(o_execution_action, o_executor_options);
+        if (g_is_interrupted) {
+            break;
+        }
         o_result.report.s_in_progress_action_id.clear();
         if (o_execution.is_ok) {
             o_result.report.list_completed_action_ids.push_back(o_action.s_id);
@@ -293,10 +412,32 @@ intent_apply_result_o intent_apply_run(const intent_manifest_o& o_manifest,
             break;
         }
     }
+    const bool is_interrupted = 0 != g_is_interrupted;
+    bool is_post_check_ok = true;
+    if (!is_interrupted && o_result.report.list_failed_actions.empty() &&
+        o_result.report.list_pending_action_ids.empty()) {
+        const intent_check_result_o o_post_check =
+            intent_check_run(o_manifest, s_manifest_checksum, o_options.s_today,
+                             o_options.s_host_root);
+        o_result.report.s_post_apply_check_status = o_post_check.s_status;
+        collect_post_check_failures(o_post_check.report,
+                                    o_result.report.list_post_apply_check_failures);
+        is_post_check_ok = o_post_check.is_ok;
+        if (!is_post_check_ok) {
+            s_failure_reason = "post-apply check failed";
+        }
+    }
     o_result.report.s_finished_at = clock_utc_timestamp();
-    const bool is_success = o_result.report.list_failed_actions.empty() &&
-                            o_result.report.list_pending_action_ids.empty();
-    o_result.report.s_status = is_success ? "success" : "failed";
+    const bool is_success = !is_interrupted && o_result.report.list_failed_actions.empty() &&
+                            o_result.report.list_pending_action_ids.empty() && is_post_check_ok;
+    if (is_interrupted) {
+        o_result.report.s_status = "interrupted";
+        if (s_failure_reason.empty()) {
+            s_failure_reason = "apply interrupted";
+        }
+    } else {
+        o_result.report.s_status = is_success ? "success" : "failed";
+    }
     const intent_report_write_o o_write =
         intent_report_write_file(o_report_path.s_path, o_result.report);
     intent_lock_release(o_lock.s_path);

@@ -54,7 +54,8 @@ It has no daemon and no runtime dependency on Python, Node, jq, or curl.
 
 ## Apply reports and resume
 
-- Apply writes an `intent-report/v1` JSON report to `--report FILE` or the default report directory.
+- Pass `--plan FILE` with `apply` to verify a reviewed `intent-plan/v1` document before mutation.
+- Apply writes an `intent-report/v1` JSON report to `--report FILE` or the default report directory, saves progress after each action, and includes the post-apply check summary.
 - Report files use mode `0600`; the default report directory uses mode `0700`.
 - Exit 4 means apply failed partway through and printed the report path.
 - Fix the reported action, then resume with `sudo linux-engram apply --manifest FILE --resume REPORT`.
@@ -63,7 +64,7 @@ It has no daemon and no runtime dependency on Python, Node, jq, or curl.
 
 ## Supported checks
 
-The manifest supports these typed checks: `binary-present`, `binary-version-at-least`, `package-installed`, `service-active`, `service-enabled`, `path-exists`, `file-contains`, `port-listening-loopback`, `block-device-encrypted`, `memory-at-least`, `disk-free-at-least`, `desktop-entry-present`, `mime-default`, `gnome-extension-enabled`, `flatpak-app-installed`, `printer-queue-present`, `hardware-capability`, and `command-exit`.
+The manifest supports these typed checks: `binary-present`, `binary-version-at-least`, `package-installed`, `service-active`, `service-enabled`, `path-exists`, `file-contains`, `port-listening-loopback`, `block-device-encrypted`, `memory-at-least`, `disk-free-at-least`, `desktop-entry-present`, `mime-default`, `xdg-handler`, `gnome-extension-enabled`, `flatpak-app-installed`, `printer-queue-present`, `hardware-capability`, and `command-exit`.
 
 Use `command-exit` only in a trusted manifest with an explicit policy opt-in and timeout.
 `package-installed` uses `dpkg-query` or `rpm`; on Arch and Omarchy it reports UNKNOWN, so prefer `binary-present` or `path-exists` there.

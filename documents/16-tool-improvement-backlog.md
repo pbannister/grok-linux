@@ -1,8 +1,9 @@
 # Tool Improvement Backlog
 
-This document records suggested follow-up improvements for the `linux-engram` tool.
+This document records follow-up improvements for the `linux-engram` tool.
 The items are ordered by risk reduction and user value, and the [TODO](../TODO.md#improvements) tracks their status.
-Each item names the behavior to add, why it matters, and the acceptance checks for completion.
+All six items are implemented as of 2026-12-24.
+Each item names the behavior, why it matters, and the acceptance checks used to verify completion.
 
 ## 1. Guard apply with a reviewed plan file
 

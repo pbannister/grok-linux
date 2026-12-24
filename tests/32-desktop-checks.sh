@@ -85,12 +85,26 @@ data["intents"][0]["abilities"][0]["checks"] = [
         "desktop": "org.example.Text.desktop",
     },
     {
+        "type": "xdg-handler",
+        "mime": "text/plain",
+        "desktop": "org.example.Text.desktop",
+    },
+    {
         "type": "gnome-extension-enabled",
         "name": "example@example.com",
     },
 ]
 target.write_text(json.dumps(data))
+invalid = json.loads(json.dumps(data))
+del invalid["intents"][0]["abilities"][0]["checks"][0]["desktop"]
+pathlib.Path(sys.argv[2]).with_name("desktop-checks-invalid.json").write_text(
+    json.dumps(invalid)
+)
 PY
+
+if "$FILE_BINARY" validate --manifest "$DIRECTORY_TEST/desktop-checks-invalid.json" --json >/dev/null 2>&1; then
+    fail_test '32-desktop-checks' 'desktop check missing required fields passed validation'
+fi
 
 if ! output_good=$(PATH="$DIRECTORY_GOOD:$DIRECTORY_COMMON:$PATH" "$FILE_BINARY" check --manifest "$DIRECTORY_TEST/desktop-checks.json" --root "$DIRECTORY_ROOT" --today 2026-12-23 --json); then
     fail_test '32-desktop-checks' "matching desktop state failed: $output_good"
@@ -99,11 +113,13 @@ printf '%s\n' "$output_good" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 checks = d["results"][0]["checks"]
-assert len(checks) == 2
+assert len(checks) == 3
 assert checks[0]["type"] == "mime-default"
 assert checks[0]["status"] == "PASS"
-assert checks[1]["type"] == "gnome-extension-enabled"
+assert checks[1]["type"] == "xdg-handler"
 assert checks[1]["status"] == "PASS"
+assert checks[2]["type"] == "gnome-extension-enabled"
+assert checks[2]["status"] == "PASS"
 ' || fail_test '32-desktop-checks' 'matching desktop state result is wrong'
 
 if output_bad=$(PATH="$DIRECTORY_BAD:$DIRECTORY_COMMON:$PATH" "$FILE_BINARY" check --manifest "$DIRECTORY_TEST/desktop-checks.json" --root "$DIRECTORY_ROOT" --today 2026-12-23 --json); then
@@ -115,6 +131,7 @@ d = json.load(sys.stdin)
 checks = d["results"][0]["checks"]
 assert checks[0]["status"] == "FAIL"
 assert checks[1]["status"] == "FAIL"
+assert checks[2]["status"] == "FAIL"
 ' || fail_test '32-desktop-checks' 'mismatched desktop state result is wrong'
 
 if ! output_unavailable=$(PATH="$DIRECTORY_UNAVAILABLE:$DIRECTORY_COMMON:$PATH" "$FILE_BINARY" check --manifest "$DIRECTORY_TEST/desktop-checks.json" --root "$DIRECTORY_ROOT" --today 2026-12-23 --json); then
@@ -126,6 +143,7 @@ d = json.load(sys.stdin)
 checks = d["results"][0]["checks"]
 assert checks[0]["status"] == "UNKNOWN"
 assert checks[1]["status"] == "UNKNOWN"
+assert checks[2]["status"] == "UNKNOWN"
 ' || fail_test '32-desktop-checks' 'unavailable desktop state result is wrong'
 
 test_output_cleanup "$DIRECTORY_TEST"

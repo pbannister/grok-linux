@@ -109,6 +109,17 @@ json_value_o intent_report_to_json(const intent_report_o& o_report) {
         json_object_set(o_result, "in_progress_action_id",
                         json_make_string(o_report.s_in_progress_action_id));
     }
+    if (!o_report.s_post_apply_check_status.empty()) {
+        json_value_o o_post_check = json_make_object();
+        json_object_set(o_post_check, "status",
+                        json_make_string(o_report.s_post_apply_check_status));
+        json_value_o o_failures = json_make_array();
+        for (const std::string& s_failure : o_report.list_post_apply_check_failures) {
+            json_array_push(o_failures, json_make_string(s_failure));
+        }
+        json_object_set(o_post_check, "failures", std::move(o_failures));
+        json_object_set(o_result, "post_apply_check", std::move(o_post_check));
+    }
     json_value_o o_actions = json_make_array();
     for (const action_o& o_action : o_report.list_actions) {
         json_array_push(o_actions, action_to_json(o_action));

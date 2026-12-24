@@ -32,17 +32,16 @@ Requirements: `prompts/features/04-intent-configuration-tool.md`.
 
 ## Improvements
 
-Proposed order and [acceptance checks](documents/16-tool-improvement-backlog.md):
-
-* [ ] Guard `apply` with a reviewed plan file: add `apply --plan FILE`, recompute the current plan digest, and refuse when the reviewed plan differs before mutation.
-* [ ] Complete the desktop probe set: validate desktop check fields and implement the remaining `xdg-handler` probe with fixture coverage.
-* [ ] Handle SIGINT and SIGTERM during apply so the report records interruption and the lock is released safely.
-* [ ] Run acceptance checks after apply and include a post-apply check summary in `intent-report/v1`.
-* [ ] Resolve secret IDs from the plaintext secrets file into secret-bearing file-template actions without exposing values.
-* [ ] Extend discovery package evidence beyond dpkg to pacman, rpm, and zypper fixtures for Arch/Omarchy, Fedora, and openSUSE.
+Acceptance checks are in [documents/16-tool-improvement-backlog.md](documents/16-tool-improvement-backlog.md).
 
 ### Completed improvements
 
+* [x] Guard `apply` with a reviewed plan file: `apply --plan FILE` verifies the plan digest before mutation (2026-12-24).
+* [x] Complete the desktop probe set: validate desktop check fields and implement the `xdg-handler` probe (2026-12-24).
+* [x] Handle SIGINT and SIGTERM during apply so the report records interruption and the lock is released safely (2026-12-24).
+* [x] Run acceptance checks after apply and include a post-apply check summary in `intent-report/v1` (2026-12-24).
+* [x] Resolve secret IDs from the plaintext secrets file into secret-bearing file-template actions without exposing values (2026-12-24).
+* [x] Extend discovery package evidence beyond dpkg to pacman, rpm, and zypper fixtures for Arch/Omarchy, Fedora, and openSUSE (2026-12-24).
 * [x] Reject dry-run reports and reports with missing or unknown modes before `apply --resume` skips any actions (2026-12-24).
 * [x] Verify that `apply --dry-run` runs no package or service changes by enabling command logging in `tests/31-apply-check.sh` (2026-12-24).
 * [x] Save apply progress before the first change and after each action so interrupted runs can resume from disk (2026-12-24).

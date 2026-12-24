@@ -20,6 +20,8 @@ struct intent_report_o {
     std::string s_started_at;
     std::string s_finished_at;
     std::string s_in_progress_action_id;
+    std::string s_post_apply_check_status;
+    std::vector<std::string> list_post_apply_check_failures;
     std::vector<action_o> list_actions;
     std::vector<std::string> list_completed_action_ids;
     std::vector<std::string> list_pending_action_ids;

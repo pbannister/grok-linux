@@ -180,7 +180,25 @@ if ! "$FILE_BINARY" validate --manifest "$DIRECTORY_TEST/expired.json" --json >/
     fail_test '31-apply-check' 'validate rejected a structurally valid expired attestation'
 fi
 
-if ! output_report=$(TEST_LOG="$FILE_LOG" PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --yes --report "$DIRECTORY_TEST/report.json" --json); then
+FILE_PLAN="$DIRECTORY_TEST/plan.json"
+if ! output_plan=$(PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" plan --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --json); then
+    fail_test '31-apply-check' "plan failed: $output_plan"
+fi
+printf '%s\n' "$output_plan" > "$FILE_PLAN"
+python3 - "$FILE_PLAN" "$DIRECTORY_TEST/tampered-plan.json" <<'PY'
+import json
+import sys
+data = json.load(open(sys.argv[1]))
+data["actions"][0]["target"] = "tampered-package"
+open(sys.argv[2], "w").write(json.dumps(data))
+PY
+FILE_LOG_TAMPERED="$DIRECTORY_TEST/tampered-plan.log"
+if TEST_LOG="$FILE_LOG_TAMPERED" PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --plan "$DIRECTORY_TEST/tampered-plan.json" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --yes --report "$DIRECTORY_TEST/tampered-plan-report.json" --json >/dev/null 2>&1; then
+    fail_test '31-apply-check' 'tampered reviewed plan was accepted'
+fi
+[ ! -e "$FILE_LOG_TAMPERED" ] || fail_test '31-apply-check' 'tampered reviewed plan changed state'
+
+if ! output_report=$(TEST_LOG="$FILE_LOG" PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --plan "$FILE_PLAN" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --yes --report "$DIRECTORY_TEST/report.json" --json); then
     fail_test '31-apply-check' "apply failed: $output_report"
 fi
 [ "$(stat -c %a "$DIRECTORY_TEST/report.json")" = 600 ] || fail_test '31-apply-check' 'report file mode is not 0600'
@@ -193,6 +211,8 @@ assert d["status"] == "success"
 assert len(d["completed_action_ids"]) == 4
 assert d["pending_action_ids"] == []
 assert d["failed_actions"] == []
+assert d["post_apply_check"]["status"] == "PASS"
+assert d["post_apply_check"]["failures"] == []
 assert "fixture-token" not in json.dumps(d)
 PY
 [ -s "$FILE_LOG" ] || fail_test '31-apply-check' 'apply did not invoke package command shims'
@@ -200,6 +220,25 @@ grep -q 'apt-get' "$FILE_LOG" \
     || fail_test '31-apply-check' 'confirmed apply did not invoke the expected package command'
 grep -q 'install' "$FILE_LOG" \
     || fail_test '31-apply-check' 'confirmed apply did not invoke the expected package install'
+
+python3 - "$FILE_FIXTURE" "$DIRECTORY_TEST/post-check-manifest.json" <<'PY'
+import json
+import sys
+data = json.load(open(sys.argv[1]))
+data["intents"][0]["abilities"][0]["checks"][0]["name"] = "intent-no-such-binary"
+open(sys.argv[2], "w").write(json.dumps(data))
+PY
+FILE_LOG_POST="$DIRECTORY_TEST/post-check.log"
+if output_postfail=$(TEST_LOG="$FILE_LOG_POST" PATH="$DIRECTORY_SHIM:$PATH" "$FILE_BINARY" apply --manifest "$DIRECTORY_TEST/post-check-manifest.json" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --yes --report "$DIRECTORY_TEST/post-check.json" --json 2>&1); then
+    fail_test '31-apply-check' 'failed post-apply check returned success'
+fi
+python3 - "$DIRECTORY_TEST/post-check.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert d["status"] == "failed"
+assert d["post_apply_check"]["status"] == "FAIL"
+assert any("build-c-cpp" in failure for failure in d["post_apply_check"]["failures"])
+PY
 
 mkdir -p "$DIRECTORY_TEST/state"
 if ! TEST_LOG="$FILE_LOG" PATH="$DIRECTORY_SHIM:$PATH" XDG_STATE_HOME="$DIRECTORY_TEST/state" "$FILE_BINARY" apply --manifest "$FILE_FIXTURE" --distro ubuntu --root "$DIRECTORY_ROOT" --today 2026-12-23 --secrets-file "$FILE_SECRETS" --yes --json >/dev/null; then

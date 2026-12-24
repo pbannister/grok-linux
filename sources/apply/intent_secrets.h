@@ -4,6 +4,7 @@
 #include "core/intent_model.h"
 #include "util/json.h"
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -17,7 +18,16 @@ struct intent_secrets_result_o {
     json_value_o report;
 };
 
+struct intent_secrets_values_o {
+    bool is_ok = false;
+    std::map<std::string, std::string> map_values;
+    std::string s_error;
+};
+
 std::string intent_secrets_default_path();
+intent_secrets_values_o intent_secrets_load_values(const std::string& s_path,
+                                                   const intent_manifest_o& o_manifest,
+                                                   bool is_allow_insecure = false);
 intent_secrets_result_o intent_secrets_check_file(const std::string& s_path,
                                                   const intent_manifest_o& o_manifest,
                                                   bool is_allow_insecure = false);

@@ -160,6 +160,40 @@ std::string intent_secrets_default_path() {
     return "intent-secrets.json";
 }
 
+intent_secrets_values_o intent_secrets_load_values(const std::string& s_path,
+                                                   const intent_manifest_o& o_manifest,
+                                                   bool is_allow_insecure) {
+    intent_secrets_values_o o_result;
+    const intent_secrets_result_o o_check =
+        intent_secrets_check_file(s_path, o_manifest, is_allow_insecure);
+    if (!o_check.is_valid) {
+        o_result.s_error = "secrets file validation failed";
+        return o_result;
+    }
+    const file_read_result_o o_read = file_system_read_text(s_path);
+    if (!o_read.is_ok) {
+        o_result.s_error = "cannot read secrets file";
+        return o_result;
+    }
+    json_value_o o_root;
+    std::vector<std::string> list_errors;
+    if (!parse_secrets_text(o_read.s_content, o_root, list_errors)) {
+        o_result.s_error = list_errors.empty() ? "malformed secrets file" : list_errors.front();
+        return o_result;
+    }
+    const json_value_o* p_values = json_object_get(o_root, "values");
+    if (nullptr == p_values || json_value_o::kind_e::object_value != p_values->kind ||
+        !p_values->object_data) {
+        o_result.s_error = "secrets values must be a JSON object";
+        return o_result;
+    }
+    for (const auto& o_field : p_values->object_data->fields) {
+        o_result.map_values[o_field.first] = o_field.second.string_data;
+    }
+    o_result.is_ok = true;
+    return o_result;
+}
+
 intent_secrets_result_o intent_secrets_check_file(const std::string& s_path,
                                                   const intent_manifest_o& o_manifest,
                                                   bool is_allow_insecure) {

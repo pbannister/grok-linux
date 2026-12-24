@@ -15,6 +15,7 @@
 #include "discover/discovery_engine.h"
 #include "plan/intent_plan.h"
 #include "plan/provider_catalog.h"
+#include "util/checksum.h"
 #include "util/clock.h"
 #include "util/file_system.h"
 #include "util/json.h"
@@ -117,12 +118,14 @@ const char* const A_CHECK_USAGE =
     "  --json            Emit intent-check/v1 JSON.\n";
 
 const char* const A_APPLY_USAGE =
-    "Usage: linux-engram apply [--manifest FILE] [--distro auto|DISTRO] [--root PATH]\n"
-    "                    [--provider-catalog FILE] [--today DATE] [--dry-run] [--yes]\n"
-    "                    [--secrets-file PATH] [--report FILE] [--resume REPORT] [--json]\n"
+    "Usage: linux-engram apply [--manifest FILE] [--plan FILE] [--distro auto|DISTRO]\n"
+    "                    [--root PATH] [--provider-catalog FILE] [--today DATE]\n"
+    "                    [--dry-run] [--yes] [--secrets-file PATH] [--report FILE]\n"
+    "                    [--resume REPORT] [--json]\n"
     "\n"
     "Options:\n"
     "  --manifest FILE          Manifest path.\n"
+    "  --plan FILE              Reviewed intent-plan/v1 manifest to verify before apply.\n"
     "  --distro NAME            Target distribution: auto, ubuntu, fedora, arch, opensuse, or "
     "omarchy.\n"
     "  --root PATH              Host root for preflight and actions.\n"
@@ -536,8 +539,51 @@ int run_check(int i_argument_count, char** p_arguments) {
     return o_check.is_ok ? 0 : 1;
 }
 
+bool verify_reviewed_plan(const std::string& s_path, const std::string& s_current_digest,
+                          std::string& s_error) {
+    const file_read_result_o o_read = file_system_read_text(s_path);
+    if (!o_read.is_ok) {
+        s_error = "cannot read reviewed plan: " + s_path;
+        return false;
+    }
+    const json_parse_result_o o_parse = json_parse(o_read.s_content);
+    if (!o_parse.is_ok) {
+        s_error = "malformed reviewed plan JSON: " + o_parse.s_error;
+        return false;
+    }
+    if (json_value_o::kind_e::object_value != o_parse.value.kind || !o_parse.value.object_data) {
+        s_error = "reviewed plan must be a JSON object";
+        return false;
+    }
+    const json_value_o* p_schema = json_object_get(o_parse.value, "schema");
+    if (nullptr == p_schema || json_value_o::kind_e::string_value != p_schema->kind ||
+        "intent-plan/v1" != p_schema->string_data) {
+        s_error = "reviewed plan is not an intent-plan/v1 document";
+        return false;
+    }
+    const json_value_o* p_digest = json_object_get(o_parse.value, "plan_digest");
+    if (nullptr == p_digest || json_value_o::kind_e::string_value != p_digest->kind ||
+        p_digest->string_data.empty()) {
+        s_error = "reviewed plan is missing plan_digest";
+        return false;
+    }
+    json_value_o o_plan = o_parse.value;
+    o_plan.object_data->fields.erase("plan_digest");
+    const std::string s_file_digest = checksum_sha256_hex(json_write_canonical(o_plan));
+    if (s_file_digest != p_digest->string_data) {
+        s_error = "reviewed plan digest does not match its contents";
+        return false;
+    }
+    if (s_file_digest != s_current_digest) {
+        s_error = "reviewed plan digest does not match the current plan";
+        return false;
+    }
+    return true;
+}
+
 int run_apply(int i_argument_count, char** p_arguments) {
     std::string s_manifest_path = intent_manifest_default_path();
+    std::string s_plan_path;
     std::string s_distro = "auto";
     std::string s_today;
     std::string s_host_root = "/";
@@ -551,10 +597,10 @@ int run_apply(int i_argument_count, char** p_arguments) {
     bool is_json = false;
     for (int i_index = 2; i_index < i_argument_count; ++i_index) {
         const std::string s_argument = p_arguments[i_index];
-        if ("--manifest" == s_argument || "--distro" == s_argument || "--today" == s_argument ||
-            "--root" == s_argument || "--provider-catalog" == s_argument ||
-            "--secrets-file" == s_argument || "--report" == s_argument ||
-            "--resume" == s_argument) {
+        if ("--manifest" == s_argument || "--plan" == s_argument || "--distro" == s_argument ||
+            "--today" == s_argument || "--root" == s_argument ||
+            "--provider-catalog" == s_argument || "--secrets-file" == s_argument ||
+            "--report" == s_argument || "--resume" == s_argument) {
             if (i_argument_count <= i_index + 1) {
                 std::cerr << "linux-engram: " << s_argument << " requires a value\n";
                 return 2;
@@ -562,6 +608,8 @@ int run_apply(int i_argument_count, char** p_arguments) {
             ++i_index;
             if ("--manifest" == s_argument) {
                 s_manifest_path = p_arguments[i_index];
+            } else if ("--plan" == s_argument) {
+                s_plan_path = p_arguments[i_index];
             } else if ("--distro" == s_argument) {
                 s_distro = p_arguments[i_index];
             } else if ("--today" == s_argument) {
@@ -647,6 +695,12 @@ int run_apply(int i_argument_count, char** p_arguments) {
     if (!o_plan.is_ok) {
         std::cerr << "linux-engram: plan failed: " << o_plan.s_error << "\n";
         return 2;
+    }
+    if (!s_plan_path.empty()) {
+        if (!verify_reviewed_plan(s_plan_path, o_plan.s_plan_digest, s_error)) {
+            std::cerr << "linux-engram: reviewed plan refused: " << s_error << "\n";
+            return 2;
+        }
     }
     if (is_dry_run) {
         if (!preflight_constraints_and_secrets(o_valid.manifest, s_today, s_host_root,

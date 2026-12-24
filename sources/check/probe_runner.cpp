@@ -359,14 +359,14 @@ probe_result_o probe_runner_run(const json_value_o& o_check, const std::string& 
         }
         return o_result;
     }
-    if (probe_type_e::mime_default == e_type) {
+    if (probe_type_e::mime_default == e_type || probe_type_e::xdg_handler == e_type) {
         const std::string s_mime = field_string(o_check, "mime");
         std::string s_desktop = field_string(o_check, "desktop");
         if (s_desktop.empty()) {
             s_desktop = field_string(o_check, "handler");
         }
         if (s_mime.empty() || s_desktop.empty()) {
-            set_result(o_result, "UNKNOWN", "mime-default requires mime and desktop");
+            set_result(o_result, "UNKNOWN", s_type + " requires mime and desktop");
             return o_result;
         }
         const std::vector<std::string> list_argv = {"xdg-mime", "query", "default", s_mime};
