@@ -1,6 +1,7 @@
 #include "core/intent_schema.h"
 
 #include "core/intent_manifest.h"
+#include "provider_catalog_data.h"
 #include "util/checksum.h"
 #include "util/clock.h"
 #include "util/json.h"
@@ -249,6 +250,35 @@ bool validate_catalog(const intent_manifest_o& o_manifest,
                 return false;
             }
         }
+    }
+    return true;
+}
+
+bool validate_provider_catalog_pin(const intent_manifest_o& o_manifest,
+                                   std::vector<intent_error_o>& list_errors) {
+    if (o_manifest.s_provider_catalog.empty()) {
+        return true;
+    }
+    const json_parse_result_o o_parse = json_parse(A_PROVIDER_CATALOG_JSON);
+    if (!o_parse.is_ok) {
+        add_error(list_errors, intent_error_kind_e::catalog,
+                  "embedded provider catalog is malformed: " + o_parse.s_error);
+        return false;
+    }
+    const json_value_o* p_namespace = json_object_get(o_parse.value, "namespace");
+    const json_value_o* p_version = json_object_get(o_parse.value, "version");
+    if (nullptr == p_namespace || json_value_o::kind_e::string_value != p_namespace->kind ||
+        nullptr == p_version || json_value_o::kind_e::string_value != p_version->kind) {
+        add_error(list_errors, intent_error_kind_e::catalog,
+                  "embedded provider catalog is malformed");
+        return false;
+    }
+    const std::string s_expected = p_namespace->string_data + "/" + p_version->string_data;
+    if (s_expected != o_manifest.s_provider_catalog) {
+        add_error(list_errors, intent_error_kind_e::catalog,
+                  "unknown or incompatible provider catalog: " + o_manifest.s_provider_catalog +
+                      "; migration required for " + s_expected);
+        return false;
     }
     return true;
 }
@@ -530,6 +560,9 @@ intent_validate_result_o intent_schema_validate(const json_value_o& o_root) {
     }
 
     if (!validate_catalog(o_manifest, result.list_errors)) {
+        return make_result_failure(std::move(result.list_errors));
+    }
+    if (!validate_provider_catalog_pin(o_manifest, result.list_errors)) {
         return make_result_failure(std::move(result.list_errors));
     }
     std::set<std::string> set_active_constraints;

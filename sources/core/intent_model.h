@@ -52,6 +52,7 @@ struct intent_manifest_o {
     std::string s_schema;
     std::string s_catalog;
     std::string s_rule_catalog;
+    std::string s_provider_catalog;
     std::string s_host;
     std::string s_approved_on;
     std::vector<intent_entry_o> list_intents;

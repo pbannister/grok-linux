@@ -89,6 +89,13 @@ void test_invalid_manifests(const json_value_o& o_fixture) {
     }
     {
         json_value_o o_root = clone_json(o_fixture);
+        root_fields(o_root)["provider_catalog"] = json_make_string("intent-provider-catalog/v1");
+        expect(validate_root(o_root), "compatible provider catalog pin is accepted");
+        root_fields(o_root)["provider_catalog"] = json_make_string("intent-provider-catalog/v2");
+        expect(!validate_root(o_root), "incompatible provider catalog pin is rejected");
+    }
+    {
+        json_value_o o_root = clone_json(o_fixture);
         root_fields(o_root).erase("checks");
         expect(!validate_root(o_root), "unbacked required constraint is rejected");
     }

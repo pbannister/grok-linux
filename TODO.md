@@ -33,7 +33,7 @@ Requirements: `prompts/features/04-intent-configuration-tool.md`.
 ## Improvements
 
 * [x] Make `json_value_o` copy nested arrays and objects by value instead of sharing mutable pointers.
-* [ ] Validate an optional manifest `provider_catalog` pin against the embedded provider catalog.
+* [x] Validate an optional manifest `provider_catalog` pin against the embedded provider catalog.
 * [ ] Make `intent check` honor the `required` flag for exit status and overall report status.
 
 ## Host Open Questions

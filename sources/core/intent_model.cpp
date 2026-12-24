@@ -253,6 +253,9 @@ bool intent_model_from_json(const json_value_o& o_root, intent_manifest_o& o_man
         return false;
     }
 
+    require_string_field(o_root, "provider_catalog", "manifest", o_manifest.s_provider_catalog,
+                         list_errors, false);
+
     const json_value_o* p_intents = get_field(o_root, "intents");
     if (!require_array(p_intents, "manifest.intents", list_errors)) {
         return false;
