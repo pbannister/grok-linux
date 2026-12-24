@@ -6,7 +6,7 @@
 * [x] Review `prompts/features/04-intent-configuration-tool.md`, including requirements `R001` through `R041`, and ratify its requirements before M0.
 * [x] Review `documents/09-open-questions.md` and decide or accept the proposed defaults for OQ-01 through OQ-23 and HQ-01 through HQ-06 before M0. (Accept proposed defaults.)
 * [x] Confirm the C++17 implementation plan in `documents/08-cpp-implementation-plan.md`, including the M1.5 vertical slice and feature requirements `R020`-`R041`, and the first milestone task scope before M0.
-* [ ] Draft and ratify conforming task files in `prompts/tasks/` for M0, M1, and M1.5 after the feature and open-question reviews (drafted; awaiting ratification).
+* [x] Draft and ratify conforming task files in `prompts/tasks/` for M0, M1, and M1.5 after the feature and open-question reviews (drafted; awaiting ratification).
 * [x] After ratifying feature `04`, the open questions, and the C++ plan, write the outcome record under `records/` per `common.in/records/README.md` before starting M0.
 * [ ] Execute the low-risk cleanup list after review: disabled snap revisions, stale Docker images, old AppImages, duplicate CUPS, unused PulseAudio, and residual-config packages.
 * [ ] Review `documents/02-deducing-intent.md` with the owner and confirm or correct the intent confidence ratings.
@@ -21,6 +21,7 @@ Requirements: `prompts/features/04-intent-configuration-tool.md`.
 
 * [x] M0 — C++ build skeleton: `.clang-format`, CMake, `make program-build`, static build script, tool-gated C++ test wrapper, CLI help/version, UTC clock, JSON/file/process utilities, static binary check.
 * [x] M1 — Manifest core: `intent/v0` model, catalog and rule-catalog provenance, attestation validation, schema validation, canonical checksum, `intent validate`, example fixture.
+* [x] M1.5 — Manifest-to-check vertical slice: narrow `intent plan --json`, typed `intent check`, and `intent apply --dry-run` on Ubuntu and Fedora fixtures.
 * [ ] M2 — Read-only discovery: host/package/desktop/service/hardware probes, rule catalog and fired-rule provenance, sanitized evidence/confidence/residue output, privacy tests, live-state current-host check.
 * [ ] M3 — Provider catalog and planner: embedded and override catalog validation, apt and dnf adapters, stable action IDs, `intent plan --json` with `intent-plan/v1`, hardware requirement checks, fixture tests.
 * [ ] M4 — Apply and check MVP: typed actions, confirmation, dry-run, lock, `intent-report/v1` and resume validation, default and explicit report paths, `intent check` probes with expiry/clock checks, protected secret-bearing file output, disposable VM/container tests.
@@ -48,3 +49,4 @@ See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent q
 * [x] Add the plaintext secret preservation plan in `documents/10-secret-preservation-plan.md`, ignore secret filename patterns, and update the tool requirements and open questions (2026-12-23).
 * [x] Implement M0 build skeleton and utility foundation with the C++17 tool and tool-gated tests (2026-12-23).
 * [x] Implement M1 manifest core, validation, canonical checksum, and example fixture (2026-12-23).
+* [x] Implement M1.5 manifest-to-check vertical slice with plan, check, and dry-run apply (2026-12-23).

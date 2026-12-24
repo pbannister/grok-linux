@@ -11,15 +11,30 @@ option(INTENT_STATIC_LINK "Link tool binaries statically when supported" ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/data/intent_catalog.json" INTENT_CATALOG_JSON)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/data/provider_catalog.json" INTENT_PROVIDER_CATALOG_JSON)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/intent_catalog_data.h"
     "inline const char* const A_INTENT_CATALOG_JSON = R\"INTENT_CATALOG(${INTENT_CATALOG_JSON})INTENT_CATALOG\";\n")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/provider_catalog_data.h"
+    "inline const char* const A_PROVIDER_CATALOG_JSON = R\"PROVIDER_CATALOG(${INTENT_PROVIDER_CATALOG_JSON})PROVIDER_CATALOG\";\n")
 
 add_library(intent_support STATIC
+    adapters/adapter_apt.cpp
+    adapters/adapter_dnf.cpp
+    apply/action.cpp
+    apply/action_executor.cpp
+    apply/intent_apply.cpp
+    apply/intent_report.cpp
+    check/intent_check.cpp
+    check/probe_runner.cpp
+    check/probe_type.cpp
     core/intent_manifest.cpp
     core/intent_model.cpp
     core/intent_schema.cpp
     core/intent_version.cpp
+    plan/intent_plan.cpp
+    plan/provider_catalog.cpp
+    plan/provider_resolver.cpp
     util/checksum.cpp
     util/clock.cpp
     util/file_system.cpp
@@ -46,8 +61,14 @@ add_executable(manifest_tests
 )
 target_link_libraries(manifest_tests PRIVATE intent_support)
 
+add_executable(vertical_slice_tests
+    tests/vertical_slice_tests.cpp
+)
+target_link_libraries(vertical_slice_tests PRIVATE intent_support)
+
 if(INTENT_STATIC_LINK)
     target_link_options(intent PRIVATE -static)
     target_link_options(util_tests PRIVATE -static)
     target_link_options(manifest_tests PRIVATE -static)
+    target_link_options(vertical_slice_tests PRIVATE -static)
 endif()

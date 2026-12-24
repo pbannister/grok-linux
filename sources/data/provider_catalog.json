@@ -1,0 +1,111 @@
+{
+    "schema": "intent-provider-catalog/v1",
+    "namespace": "intent-provider-catalog",
+    "version": "v1",
+    "providers": [
+        {
+            "id": "ubuntu-build-essential",
+            "ability": "build-c-cpp",
+            "distro": "ubuntu",
+            "provider": "apt",
+            "package": "build-essential",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        },
+        {
+            "id": "fedora-build-essential",
+            "ability": "build-c-cpp",
+            "distro": "fedora",
+            "provider": "dnf",
+            "package": "gcc-c++",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        },
+        {
+            "id": "ubuntu-edit-code",
+            "ability": "edit-code",
+            "distro": "ubuntu",
+            "provider": "apt",
+            "package": "neovim",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        },
+        {
+            "id": "fedora-edit-code",
+            "ability": "edit-code",
+            "distro": "fedora",
+            "provider": "dnf",
+            "package": "neovim",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        },
+        {
+            "id": "ubuntu-freecad",
+            "ability": "parametric-cad",
+            "distro": "ubuntu",
+            "provider": "apt",
+            "package": "freecad",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        },
+        {
+            "id": "fedora-freecad",
+            "ability": "parametric-cad",
+            "distro": "fedora",
+            "provider": "dnf",
+            "package": "freecad",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        },
+        {
+            "id": "ubuntu-orcaslicer",
+            "ability": "slicing",
+            "distro": "ubuntu",
+            "provider": "apt",
+            "package": "orcaslicer",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        },
+        {
+            "id": "fedora-orcaslicer",
+            "ability": "slicing",
+            "distro": "fedora",
+            "provider": "dnf",
+            "package": "orcaslicer",
+            "app_layer": "native",
+            "version_floor": "",
+            "proprietary": false,
+            "hardware_requirements": {},
+            "manual_steps": [],
+            "check_refs": []
+        }
+    ]
+}
