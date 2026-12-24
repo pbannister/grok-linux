@@ -17,3 +17,4 @@
 - `15-rebuild-target-policy.md` — Record the rebuild target and packaging policy.
 - `16-adjacent-intent-experiments.md` — Run electronics and local-AI adjacent-intent experiments.
 - `17-configuration-experiments.md` — Run NixOS/Home Manager and Bluefin DX configuration experiments.
+- `18-project-closeout.md` — Refresh project status and close out the episode.

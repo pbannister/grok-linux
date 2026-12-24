@@ -8,7 +8,9 @@ Some installed components are unneeded, some capabilities are missing, and some 
 
 ## Status
 
-Initial inventory and intent analysis complete (verified 2026-12-23).
+Initial inventory and intent analysis are complete (verified 2026-12-23).
+The encrypted external `restic` backup and restore drill, reviewed low-risk cleanup, owner intent review, Ubuntu 26.04 LTS target policy, and adjacent-intent and headless configuration experiments are recorded (2026-12-24).
+The standalone intent configuration tool is implemented through M8 with all repository tests passing.
 The project has twelve documents:
 
 - [`documents/01-host-configuration-inventory.md`](documents/01-host-configuration-inventory.md) — observed hardware, OS, packages, services, and application inventory.
