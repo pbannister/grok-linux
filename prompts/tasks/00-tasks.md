@@ -19,3 +19,4 @@
 - `17-configuration-experiments.md` — Run NixOS/Home Manager and Bluefin DX configuration experiments.
 - `18-project-closeout.md` — Refresh project status and close out the episode.
 - `19-omarchy-target-support.md` — Support Omarchy as an Arch-based target.
+- `20-intent-tool-howto-docs.md` — Add concise intent-tool How-To documents.

@@ -11,7 +11,7 @@ Some installed components are unneeded, some capabilities are missing, and some 
 Initial inventory and intent analysis are complete (verified 2026-12-23).
 The encrypted external `restic` backup and restore drill, reviewed low-risk cleanup, owner intent review, Ubuntu 26.04 LTS target policy, and adjacent-intent and headless configuration experiments are recorded (2026-12-24).
 The standalone intent configuration tool is implemented through M8 with all repository tests passing.
-The project has twelve documents:
+The project has fifteen documents:
 
 - [`documents/01-host-configuration-inventory.md`](documents/01-host-configuration-inventory.md) — observed hardware, OS, packages, services, and application inventory.
 - [`documents/02-deducing-intent.md`](documents/02-deducing-intent.md) — inferred intents, confidence, and what the host is not.
@@ -25,6 +25,9 @@ The project has twelve documents:
 - [`documents/10-secret-preservation-plan.md`](documents/10-secret-preservation-plan.md) — plaintext secrets file plan outside Git, including permissions, privilege, transport, and restore.
 - [`documents/11-intent-v0-freeze-and-support.md`](documents/11-intent-v0-freeze-and-support.md) — frozen `intent/v0` schemas, migration notes, support matrix, drift timer, and known limitations.
 - [`documents/12-backup-encryption-plan.md`](documents/12-backup-encryption-plan.md) — first rebuild gate plan for encrypted external restic backup, restore drill, disk encryption, and snapshot strategy.
+- [`documents/13-intent-tool-howto.md`](documents/13-intent-tool-howto.md) — concise general usage guide for building, running, verifying, and troubleshooting the intent tool.
+- [`documents/14-capture-howto-by-distribution.md`](documents/14-capture-howto-by-distribution.md) — concise capture guide and distribution differences for Ubuntu, Fedora, Arch, Omarchy, and openSUSE.
+- [`documents/15-apply-howto-by-distribution.md`](documents/15-apply-howto-by-distribution.md) — concise apply guide and distribution differences for Ubuntu, Fedora, Arch, Omarchy, and openSUSE.
 
 ## Project Structure
 
