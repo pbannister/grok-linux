@@ -1,0 +1,63 @@
+{
+    "schema": "intent-rules/v1",
+    "namespace": "intent-rules",
+    "version": "v1",
+    "rules": [
+        {
+            "id": "development-editors",
+            "kind": "intent",
+            "intent": "development-workstation",
+            "title": "Personal development workstation",
+            "pattern": "desktop:code.desktop",
+            "confidence": "high"
+        },
+        {
+            "id": "development-build-packages",
+            "kind": "intent",
+            "intent": "development-workstation",
+            "title": "Personal development workstation",
+            "pattern": "package:build-essential",
+            "confidence": "high"
+        },
+        {
+            "id": "local-ai-service",
+            "kind": "intent",
+            "intent": "local-ai",
+            "title": "Local AI and LLM experimentation",
+            "pattern": "service:llama.service",
+            "confidence": "high"
+        },
+        {
+            "id": "local-ai-package",
+            "kind": "intent",
+            "intent": "local-ai",
+            "title": "Local AI and LLM experimentation",
+            "pattern": "package:llama.cpp",
+            "confidence": "medium"
+        },
+        {
+            "id": "cad-freecad",
+            "kind": "intent",
+            "intent": "cad-manufacturing",
+            "title": "3D CAD and additive manufacturing",
+            "pattern": "package:freecad",
+            "confidence": "high"
+        },
+        {
+            "id": "residue-old-kernel",
+            "kind": "residue",
+            "intent": "old-kernel-packages",
+            "title": "Old kernel packages",
+            "pattern": "package:linux-image-old",
+            "confidence": "medium"
+        },
+        {
+            "id": "residue-disabled-snap",
+            "kind": "residue",
+            "intent": "disabled-snap-revisions",
+            "title": "Disabled snap revisions",
+            "pattern": "file:snap-revisions",
+            "confidence": "medium"
+        }
+    ]
+}

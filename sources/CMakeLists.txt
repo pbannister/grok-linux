@@ -12,11 +12,14 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/data/intent_catalog.json" INTENT_CATALOG_JSON)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/data/provider_catalog.json" INTENT_PROVIDER_CATALOG_JSON)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/data/intent_rules.json" INTENT_RULES_JSON)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/intent_catalog_data.h"
     "inline const char* const A_INTENT_CATALOG_JSON = R\"INTENT_CATALOG(${INTENT_CATALOG_JSON})INTENT_CATALOG\";\n")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/provider_catalog_data.h"
     "inline const char* const A_PROVIDER_CATALOG_JSON = R\"PROVIDER_CATALOG(${INTENT_PROVIDER_CATALOG_JSON})PROVIDER_CATALOG\";\n")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/intent_rules_data.h"
+    "inline const char* const A_INTENT_RULES_JSON = R\"INTENT_RULES(${INTENT_RULES_JSON})INTENT_RULES\";\n")
 
 add_library(intent_support STATIC
     adapters/adapter_apt.cpp
@@ -32,6 +35,12 @@ add_library(intent_support STATIC
     core/intent_model.cpp
     core/intent_schema.cpp
     core/intent_version.cpp
+    discover/desktop_probe.cpp
+    discover/discovery_engine.cpp
+    discover/host_probe.cpp
+    discover/intent_rule_catalog.cpp
+    discover/package_probe.cpp
+    discover/service_probe.cpp
     plan/intent_plan.cpp
     plan/provider_catalog.cpp
     plan/provider_resolver.cpp
@@ -66,9 +75,15 @@ add_executable(vertical_slice_tests
 )
 target_link_libraries(vertical_slice_tests PRIVATE intent_support)
 
+add_executable(discovery_tests
+    tests/discovery_tests.cpp
+)
+target_link_libraries(discovery_tests PRIVATE intent_support)
+
 if(INTENT_STATIC_LINK)
     target_link_options(intent PRIVATE -static)
     target_link_options(util_tests PRIVATE -static)
     target_link_options(manifest_tests PRIVATE -static)
     target_link_options(vertical_slice_tests PRIVATE -static)
+    target_link_options(discovery_tests PRIVATE -static)
 endif()
