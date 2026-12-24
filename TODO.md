@@ -2,7 +2,7 @@
 
 ## Next
 
-* [ ] Start the first rebuild gate before M0: add encrypted backup and restore, decide disk encryption and snapshot strategy, and test a restore.
+* [x] Start the first rebuild gate before M0: add encrypted backup and restore, decide disk encryption and snapshot strategy, and test a restore (2026-12-23).
 * [x] Review `prompts/features/04-intent-configuration-tool.md`, including requirements `R001` through `R041`, and ratify its requirements before M0.
 * [x] Review `documents/09-open-questions.md` and decide or accept the proposed defaults for OQ-01 through OQ-23 and HQ-01 through HQ-06 before M0. (Accept proposed defaults.)
 * [x] Confirm the C++17 implementation plan in `documents/08-cpp-implementation-plan.md`, including the M1.5 vertical slice and feature requirements `R020`-`R041`, and the first milestone task scope before M0.
@@ -43,6 +43,7 @@ See `documents/09-open-questions.md` (HQ-01 through HQ-06) for the host intent q
 ## Recently Completed
 
 * [x] Start `grok-linux` from `00-project-skeleton` and replace skeleton placeholders (2026-12-23).
+* [x] Execute the encrypted external `restic` backup and restore drill for the first rebuild gate (2026-12-23).
 * [x] Capture the host configuration inventory in `documents/01-host-configuration-inventory.md` (verified 2026-12-23).
 * [x] Deduce and document the intent model in `documents/02-deducing-intent.md` (2026-12-23).
 * [x] Inventory component fit, cleanup candidates, and alternatives in `documents/03-component-fit-inventory.md` (2026-12-23).
