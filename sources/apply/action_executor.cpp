@@ -111,6 +111,24 @@ bool execute_package(const action_o& o_action, const action_executor_options_o& 
         list_argv.push_back(is_install ? "install" : "remove");
         list_argv.push_back("-y");
         list_argv.push_back(o_action.s_target);
+    } else if ("pacman" == o_action.s_provider) {
+        list_argv.push_back("pacman");
+        if (!o_options.s_host_root.empty() && "/" != o_options.s_host_root) {
+            list_argv.push_back("-r");
+            list_argv.push_back(o_options.s_host_root);
+        }
+        list_argv.push_back(is_install ? "-S" : "-R");
+        list_argv.push_back("--noconfirm");
+        list_argv.push_back(o_action.s_target);
+    } else if ("zypper" == o_action.s_provider) {
+        list_argv.push_back("zypper");
+        if (!o_options.s_host_root.empty() && "/" != o_options.s_host_root) {
+            list_argv.push_back("--root");
+            list_argv.push_back(o_options.s_host_root);
+        }
+        list_argv.push_back("--non-interactive");
+        list_argv.push_back(is_install ? "install" : "remove");
+        list_argv.push_back(o_action.s_target);
     } else {
         s_error = "unsupported package provider: " + o_action.s_provider;
         return false;

@@ -24,6 +24,8 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/intent_rules_data.h"
 add_library(intent_support STATIC
     adapters/adapter_apt.cpp
     adapters/adapter_dnf.cpp
+    adapters/adapter_pacman.cpp
+    adapters/adapter_zypper.cpp
     apply/action.cpp
     apply/action_executor.cpp
     apply/intent_apply.cpp

@@ -28,6 +28,14 @@ std::string adapter_dnf_distro_id();
 adapter_query_o adapter_dnf_query_package(const std::string& s_package);
 adapter_render_o adapter_dnf_render_install(const std::string& s_package);
 
+std::string adapter_pacman_distro_id();
+adapter_query_o adapter_pacman_query_package(const std::string& s_package);
+adapter_render_o adapter_pacman_render_install(const std::string& s_package);
+
+std::string adapter_zypper_distro_id();
+adapter_query_o adapter_zypper_query_package(const std::string& s_package);
+adapter_render_o adapter_zypper_render_install(const std::string& s_package);
+
 } // namespace intent
 
 #endif // INTENT_ADAPTERS_ADAPTER_CONTRACT_H

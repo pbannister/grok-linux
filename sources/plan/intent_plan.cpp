@@ -48,6 +48,14 @@ bool query_installed(const std::string& s_provider, const std::string& s_package
         const adapter_query_o o_query = adapter_dnf_query_package(s_package);
         return o_query.is_ok && o_query.is_installed;
     }
+    if ("pacman" == s_provider) {
+        const adapter_query_o o_query = adapter_pacman_query_package(s_package);
+        return o_query.is_ok && o_query.is_installed;
+    }
+    if ("zypper" == s_provider) {
+        const adapter_query_o o_query = adapter_zypper_query_package(s_package);
+        return o_query.is_ok && o_query.is_installed;
+    }
     return false;
 }
 
@@ -58,6 +66,12 @@ adapter_render_o render_provider_action(const std::string& s_provider,
     }
     if ("dnf" == s_provider) {
         return adapter_dnf_render_install(s_package);
+    }
+    if ("pacman" == s_provider) {
+        return adapter_pacman_render_install(s_package);
+    }
+    if ("zypper" == s_provider) {
+        return adapter_zypper_render_install(s_package);
     }
     adapter_render_o o_result;
     o_result.s_error = "unsupported provider: " + s_provider;
@@ -153,6 +167,13 @@ std::string intent_plan_detect_distro(const std::string& s_host_root) {
             }
             if ("fedora" == s_id || "rhel" == s_id || "centos" == s_id) {
                 return "fedora";
+            }
+            if ("arch" == s_id || "manjaro" == s_id || "endeavouros" == s_id) {
+                return "arch";
+            }
+            if ("opensuse" == s_id || "opensuse-leap" == s_id || "opensuse-tumbleweed" == s_id ||
+                "sles" == s_id) {
+                return "opensuse";
             }
             return s_id.empty() ? "unknown" : s_id;
         }

@@ -194,7 +194,8 @@ The key abstraction is a provider graph over abilities.
 - The planner solves preferences and constraints: native-first default, explicit provider pin when needed, fallback with a named reason, conflict detection, and a report of unsupported abilities.
 - No cross-distro package-name translation table is enough by itself; behavior and desktop integration are part of provider quality.
 - Ship the provider catalog with versioned schema and CI tests that plan and smoke-check representative providers on container/VM fixtures for each supported distro.
-- Start with two adapters that prove the model: Debian/Ubuntu (apt) and Fedora (dnf), then Arch and openSUSE; keep adapter contract small.
+- The first native adapters are Debian/Ubuntu (apt), Fedora (dnf), Arch (pacman), and openSUSE (zypper); optional backends such as Flatpak, Nix/Home Manager, and chezmoi remain deferred until their adapter contract tests exist.
+- Keep adapter contract small.
 
 ## Minimal-Dependency Bootstrap and Early Installation
 

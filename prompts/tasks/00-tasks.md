@@ -9,3 +9,4 @@
 - `07-intent-configuration-apply-check-mvp.md` — Implement M4 apply and check MVP.
 - `08-intent-configuration-export-diff.md` — Implement M5 approval and export workflow.
 - `09-intent-configuration-bootstrap.md` — Implement M6 minimal-dependency bootstrap.
+- `10-intent-configuration-distribution-breadth.md` — Implement M7 distribution breadth.
